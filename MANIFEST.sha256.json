@@ -1,0 +1,1582 @@
+{
+  "schema": "geosciml4china/github-source-manifest/v1",
+  "version": "0.2.0",
+  "test_data_included": false,
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 286,
+      "sha256": "ee36389be831e1b7044eb7a17e9f835cb6dbe6333d18f94fb3d67e26a36783f2"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 1360,
+      "sha256": "364a105ff2bbace0eb92f96531941727ec1c2993a9dc91c2afbdd5debe420592"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "bytes": 2412,
+      "sha256": "a3aea8a4c8213b799b523f209e47a9bc56bf36324ae4b2183b430d5f24c05f2c"
+    },
+    {
+      "path": "docs/audits/a25_relation_acceptance_20261121.md",
+      "bytes": 1864,
+      "sha256": "a2dcb98bee51f7552031a2f8a8a571ef75cfd406abbac3e32dc210ad09fa2fd3"
+    },
+    {
+      "path": "docs/audits/fault_segment_mle_model_20261121.md",
+      "bytes": 6487,
+      "sha256": "6c427538268bc43791495c97667d280c8d901fba2a4e6886c67f80bdb926817a"
+    },
+    {
+      "path": "docs/audits/logic_optimization_audit_20261121.md",
+      "bytes": 4109,
+      "sha256": "7a67f5eceb4963c8541594f9952d3e9c496aec800cf2a19ae8085cf88e96b0b8"
+    },
+    {
+      "path": "docs/audits/product_semantic_negation_boundary_20261121.md",
+      "bytes": 3169,
+      "sha256": "0766bcf1014a3b6f84ac1ab68a9ad5a3a90bfd5875b6c00f1f2f0cd6d4c12ed1"
+    },
+    {
+      "path": "docs/audits/solid_side_contact_rule_20261121.md",
+      "bytes": 2306,
+      "sha256": "5f3125e28960a67a5e78f8e95ab1589d773c9ce2133322976517f20e9acf4e76"
+    },
+    {
+      "path": "docs/audits/three_issue_audit_20261121.md",
+      "bytes": 4194,
+      "sha256": "f34c5a8bcbe02f1e8c27835e44f1ed753ca5b04476c51917ed8fcb82d8281268"
+    },
+    {
+      "path": "docs/MIGRATION.md",
+      "bytes": 2174,
+      "sha256": "9a0f4875e688c5fc6719d33afe58eb548edc28df4588ee01b86b4aea1a69f2f2"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 10954,
+      "sha256": "4c4222b7abf1589f12177faa29cffe4731b58534c48afa601f00397b749d78ab"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 1418,
+      "sha256": "40c9e221456c3598d6420f3ce3b8b62ea763ce0f8e2985f4e412f6dcb8dc9434"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4449,
+      "sha256": "40c30f8760f07cea7612b5d1e478c678a1feca7cccb9202717b2db2d84a76bc2"
+    },
+    {
+      "path": "RELEASE_NOTES.md",
+      "bytes": 1368,
+      "sha256": "489d84eff8fcf2bcac4d91a88a2321f434342698d42427c8add2e90b14e09ed3"
+    },
+    {
+      "path": "src/geosciml4china/__init__.py",
+      "bytes": 1219,
+      "sha256": "0d0adc5d6f702f005c62a243f709d111d52b717fc2148bbbfbc7ea7d31ca066e"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/__init__.py",
+      "bytes": 616,
+      "sha256": "7ea96a993071075c9a318a46f0a86f9be5f0d03c6084d239b835c21ece7733dc"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/attitudes.py",
+      "bytes": 32442,
+      "sha256": "f97fa4ab7f166f45054fc87ce398222f9899867b5ab31c33dd1f4b721231a179"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/auxchain.py",
+      "bytes": 157345,
+      "sha256": "1943ec25ffe14c5724803d1ca2915ba0c6cabed9deea7aecaf02af04fa17fe04"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/auxconv.py",
+      "bytes": 12779,
+      "sha256": "4f63df45fafd680ecff307d298130bcb3f4e2c8e17b4c116369d5baa18d55788"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/auxdisc.py",
+      "bytes": 14852,
+      "sha256": "1557d64024321efd0c344df5f5d15ec8069309b851ae4c9f4931ae361098641d"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/census.py",
+      "bytes": 6574,
+      "sha256": "2ee5af5c5d20b3384a24c014cc3e8c0c9fa5103d778318ecf9638c9aae849b40"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/codebook.py",
+      "bytes": 29582,
+      "sha256": "736a4a2bfbba485996e4e153f735d942f69e0a6c5ef2d551969d4f5c590d9d89"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/confidence.py",
+      "bytes": 31941,
+      "sha256": "d2c228388b410bc97a2a55190419ede3bcfeb5d7cd03184791eb5f9ba0dabfbe"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/decisions.py",
+      "bytes": 20588,
+      "sha256": "675cca6b43020e000cf5cfa60b1921f7af2740d4aab23ac66343866d4c06e96c"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/entities.py",
+      "bytes": 43725,
+      "sha256": "376cd3927a75c2cd7ff8a6b2f6c2290276132dd2fa0b61a8112d06dda0860425"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/fault_contact_activity.py",
+      "bytes": 12980,
+      "sha256": "735fae7176e368c4f316912f053772974438b14df71a381b6f53283425ec6876"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/fault_overlap.py",
+      "bytes": 4961,
+      "sha256": "81da5002766e11148badb025980f928fdac56d7cd4b640ac9182e6539cd39907"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/folds.py",
+      "bytes": 3632,
+      "sha256": "b2487280f7651987b1205eaaa0e2684922c72c3e662cf42771c0cd2b3a1e55ec"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/fossils.py",
+      "bytes": 14316,
+      "sha256": "17d6704b0c0bbada32425786d6ab95e6aa1289fb4b8de2f21f56e83fb2ec3dee"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/glyphcls.py",
+      "bytes": 10423,
+      "sha256": "845fa36ee02d2f149ef82f1380d6d09e70d58f8b7f8608bdfbd21f1afea80142"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/graphics.py",
+      "bytes": 65665,
+      "sha256": "e879e6bce44809f07b4d918db80bdfd0621b006a752d566566fb1c64868cbfa0"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/gzbd.py",
+      "bytes": 140822,
+      "sha256": "2863da62063bf9983849832fbf90b95bca97a8963e41675165e79e9497e70bbe"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/gzeeb.py",
+      "bytes": 127356,
+      "sha256": "1ab87614095565a27fc29f6f37403bafd5e65c2799812eb4aaad3776be9eda7d"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/inferred_faults.py",
+      "bytes": 5362,
+      "sha256": "456c810fd4d59ec0c0b11da3ca50c5ec793a29e4458a69e87b0bb956e1405a36"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/lineaux.py",
+      "bytes": 30663,
+      "sha256": "25b997916ed86432b886af4d109f175d2479e6a65c1aaef77d5d68a576b56d50"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/priors.py",
+      "bytes": 2766,
+      "sha256": "050e45cd0dca03955f3fac5afec139d2caaf2182700698a53d15dabdaeb70ab5"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/quality.py",
+      "bytes": 7766,
+      "sha256": "3bb0c1d7cadc714692bb302205a969472f238633361d0e353d9423e9b17e5fb5"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/registry.py",
+      "bytes": 3367,
+      "sha256": "2c3ce2e046e21131bc041aadc5a178a56a344d806fe1292e1abfa431a9b3b044"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/relations.py",
+      "bytes": 2908,
+      "sha256": "f1baf3fb45ab2781a017702bc5bb70c8390626946219e9813f11fca9c362a0d5"
+    },
+    {
+      "path": "src/geosciml4china/calibrate/visual_semantics.py",
+      "bytes": 18130,
+      "sha256": "597e46602c76ed7fab2270773fa27d0ea9c16f01bad61086b50e7f086f0c3eae"
+    },
+    {
+      "path": "src/geosciml4china/cli.py",
+      "bytes": 6378,
+      "sha256": "a27d9a77327290819e91db7d4c3a6f54d57246104c3987d261e3f5e05a528a38"
+    },
+    {
+      "path": "src/geosciml4china/convert/__init__.py",
+      "bytes": 68,
+      "sha256": "8c1981c32210e69415a415e7a7a9c621a2aa646e7bf46a0442fa1c5a41c12592"
+    },
+    {
+      "path": "src/geosciml4china/convert/build.py",
+      "bytes": 68701,
+      "sha256": "b7ba87a3bdd07b38d5d95892ffac7faf0270eaa0c07332efc7781ded8a6f1ac8"
+    },
+    {
+      "path": "src/geosciml4china/convert/codebook.py",
+      "bytes": 2785,
+      "sha256": "50fccd4a8522e86efecf21b8af552ff882f78236efa695107af6be9ca8e13a59"
+    },
+    {
+      "path": "src/geosciml4china/convert/config.py",
+      "bytes": 4643,
+      "sha256": "5798f31b4926f7f8071c0bb5605c60495b8d2fd92fc0122d27ea9bfdbca20a4f"
+    },
+    {
+      "path": "src/geosciml4china/convert/contact_topology.py",
+      "bytes": 9516,
+      "sha256": "930bfb31300c788871d7a2bfe81de150961660cd3477f04c69cd77ce8c29db03"
+    },
+    {
+      "path": "src/geosciml4china/convert/decisions.py",
+      "bytes": 1649,
+      "sha256": "5c535891b33df27598ed4d7225fd133bd56059d3a0695fa4f387dd6bd63f0aab"
+    },
+    {
+      "path": "src/geosciml4china/convert/emit/__init__.py",
+      "bytes": 53,
+      "sha256": "e6f16fe6dbe6cc101c3acc675d398863091167b6c27b4ae0e8439b5a88eabfc3"
+    },
+    {
+      "path": "src/geosciml4china/convert/emit/document.py",
+      "bytes": 677,
+      "sha256": "2f694fa9ea56905f49be35ba28775c96e9cadc63d708959f123a53a38bcb667a"
+    },
+    {
+      "path": "src/geosciml4china/convert/emit/features.py",
+      "bytes": 13760,
+      "sha256": "790246bb94f353d159fa29e5cca4da0455f78014b3dd99f06836bad288e60631"
+    },
+    {
+      "path": "src/geosciml4china/convert/emit/sequences.py",
+      "bytes": 2662,
+      "sha256": "5f101b556b2361d5c118012430e60d7d01fbc3be8bfe901b28627c13837c43d7"
+    },
+    {
+      "path": "src/geosciml4china/convert/emit/xmlcore.py",
+      "bytes": 10895,
+      "sha256": "f16153b25f3a9e671741c29299d6eb38ff4e30fd9d98dd158abb619794877308"
+    },
+    {
+      "path": "src/geosciml4china/convert/epoch.py",
+      "bytes": 12463,
+      "sha256": "e9cc2d7d24b38469bf02157d5fc591f9329560eb26653179fea7d21bf6149dee"
+    },
+    {
+      "path": "src/geosciml4china/convert/ids.py",
+      "bytes": 7767,
+      "sha256": "e30a77b3545176f4672183ab255d9644f9c627fb8b4641abf0e2dc418b4e2a36"
+    },
+    {
+      "path": "src/geosciml4china/convert/lite/__init__.py",
+      "bytes": 53,
+      "sha256": "ef234401e2a56fbaddf1bc121c9b3947287df78f4966b07dcacc32f93b7dbe37"
+    },
+    {
+      "path": "src/geosciml4china/convert/lite/geojson.py",
+      "bytes": 5614,
+      "sha256": "856f640ab287403a92711403f771c341251beda744936748427d823992c67289"
+    },
+    {
+      "path": "src/geosciml4china/convert/lite/views.py",
+      "bytes": 10973,
+      "sha256": "668c1924d1fcbb81f74f1a2a9b90e9282b01b96e132769b5dd7446d5e029f7aa"
+    },
+    {
+      "path": "src/geosciml4china/convert/mapping.py",
+      "bytes": 13058,
+      "sha256": "ad950d2aebfc6cf1fa83d789161f5368d4a1f179cd932abd4101b10d9707d9fb"
+    },
+    {
+      "path": "src/geosciml4china/convert/model.py",
+      "bytes": 9691,
+      "sha256": "f337b7732f14108ca90236a3dc61599b2e2355533e694331810081fc473e89fb"
+    },
+    {
+      "path": "src/geosciml4china/convert/pending.py",
+      "bytes": 4815,
+      "sha256": "1f0bd3e789f03675312ae4ef8b5615099c1f45bb9aecf5a7c30cdbb08e866d1c"
+    },
+    {
+      "path": "src/geosciml4china/convert/relation_rulings.py",
+      "bytes": 3562,
+      "sha256": "e03d717debc2edd96ce89fbfce77b2191c39d5f586c19f71995159a54741333a"
+    },
+    {
+      "path": "src/geosciml4china/convert/sources.py",
+      "bytes": 11411,
+      "sha256": "8f78d435580787a2ca79e2595623aa28f0e33e7b76c10ae048f5581e751d6c5d"
+    },
+    {
+      "path": "src/geosciml4china/convert/units.py",
+      "bytes": 5126,
+      "sha256": "4b4c46107bedc563384ef85ae0c43ce5c9dc0efbd3704b6ba00478dc86fd7a43"
+    },
+    {
+      "path": "src/geosciml4china/convert/validate.py",
+      "bytes": 3031,
+      "sha256": "0c80121b0f6386afdc6b26c49180750cad4c8ab17b320231991b21d2b7de76fa"
+    },
+    {
+      "path": "src/geosciml4china/convert/verify.py",
+      "bytes": 68932,
+      "sha256": "045c82c1e58c68802ef5c40fc9ec8d0e33c80ec7021801695690d9c9dff1699c"
+    },
+    {
+      "path": "src/geosciml4china/convert/vocab.py",
+      "bytes": 1864,
+      "sha256": "82e43cd3cb69cd8e52c615fb6f02b92aa284a8959407dcc91c650ffb1fa7e6b7"
+    },
+    {
+      "path": "src/geosciml4china/data/boundary_contact_priors.json",
+      "bytes": 168519,
+      "sha256": "34342623173496d3c92f4b394895881279bab458018565d05b5d42a4d5a93db2"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocab_terms.json",
+      "bytes": 40532,
+      "sha256": "39d9c9d4f59b9076aa68d3861a2b11e1a31e4eae772bb8122825788f0675f568"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/alterationtype.ttl",
+      "bytes": 23415,
+      "sha256": "45bea54a7ae314332603d541840f3e48fcb5b7a449b99bb720edde9e20c76eb4"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/boreholedrillingmethod.ttl",
+      "bytes": 47532,
+      "sha256": "9bb5f57d09666e35f3d89e54c6089a7c40d78b12a95c2a92b351183046eca068"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/compositioncategory.ttl",
+      "bytes": 77100,
+      "sha256": "a36b6b56a983066c675ae207ca63154cebd4e9fbb1cc562979434ca73d8d6d33"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/compoundmaterialconstituentpartrole.ttl",
+      "bytes": 41712,
+      "sha256": "4d20231cad630098e1b4ed2569c91ce5c71190a66cea551590592540ef897546"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/consolidationdegree.ttl",
+      "bytes": 15369,
+      "sha256": "5085783a6a8df4e53db0baef1c7ac92a7f49de6531b226043e10e2ecf4def862"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/contacttype.ttl",
+      "bytes": 37824,
+      "sha256": "c16affa2388478f3a0ad473b28961b12dfaf04b026122a884e5b9b66aa57a5cb"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/conventioncode.ttl",
+      "bytes": 5835,
+      "sha256": "d865c78140d087ec202e1cfceffcc182c97c001008ed1b8c1bb22c6394f1e732"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/deformationstyle.ttl",
+      "bytes": 6877,
+      "sha256": "5e90c6500f2b75a02f4729e7c31e8ed4a5669d702b7a27605438254de0b45f19"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/descriptionpurpose.ttl",
+      "bytes": 7583,
+      "sha256": "8845c5fcf929ea24aec17275ee41c5231e67f4ef44c575b3818a6b5c2520cb18"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/determinationmethodorientation.ttl",
+      "bytes": 12035,
+      "sha256": "63206a105a248c20099d97609b647c33a79a821c11acbeac8c101fe1b8857e70"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/eventenvironment.ttl",
+      "bytes": 182288,
+      "sha256": "9a4227ad7199297662e1560ee338b5011f7753a1f10e79a9fa73b06dc155c11d"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/eventprocess.ttl",
+      "bytes": 101611,
+      "sha256": "bc51e53a75f8a4a2659ddedd454b829e309935583b211de79314ce01f9e3eae9"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/faultmovementsense.ttl",
+      "bytes": 16575,
+      "sha256": "2e38e3245ddc66ab1bed22f01666652a22807634184d2fdf5808274a1868f4c2"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/faultmovementtype.ttl",
+      "bytes": 16507,
+      "sha256": "ab54d8a1c08ef5a09f49b6510644a858c29138b3a90218135f21ac86c8443363"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/faulttype.ttl",
+      "bytes": 29906,
+      "sha256": "54e1ad0928c63a9bd5d2f230646c6e1605c52434946251d66f287889210477ca"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/featureobservationmethod.ttl",
+      "bytes": 19305,
+      "sha256": "54e63090d28183dd9206aec619d1746a25d0e479ea838e6eaebe1d27e3bf5184"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/foliationtype.json",
+      "bytes": 32784,
+      "sha256": "e9f81ad553b23edaee2b820e294db90f44c95f07c2d895d74ca33c9807289595"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/foliationtype.ttl",
+      "bytes": 79540,
+      "sha256": "7ad2bf0352f52103334ab8216ddafa0805ca0749a9c2ee59421c4c41aa70a7c4"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/geneticcategory.ttl",
+      "bytes": 33235,
+      "sha256": "4a8ea8e6a32c9485b3a739a654a94f2eda0fa4a9882aa24981b1ca348b00f847"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/geologicunitmorphology.ttl",
+      "bytes": 78459,
+      "sha256": "1cf4b1e78f802e1ff0beb9086d17a08ca4c58ce3d3b410357d4040199ef93f48"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/geologicunitpartrole.ttl",
+      "bytes": 33274,
+      "sha256": "f01b7de7befca2e6d9d05adaed4f838baacd2eaf114c70c378603714a6321eff"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/geologicunittype.ttl",
+      "bytes": 27384,
+      "sha256": "6def4f44b3ccc9e4e9f25b90d9296e5413f8c2f582a31b3201dfda0527eeff53"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/lineationtype.ttl",
+      "bytes": 25530,
+      "sha256": "d4320510bbe6db0dddc2cb1c63b54c8eca873c2d5a4f612ae8ee561f25668449"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/mappedfeatureobservationmethod.ttl",
+      "bytes": 31111,
+      "sha256": "eac8f48594242be5ce5e27572c2178a9ac372d318b0aad36b3d737e8a405301e"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/mappingframe.ttl",
+      "bytes": 7093,
+      "sha256": "ba2dd0af86fd4f1088784b43ca66f9160000067b109431c8141b517e2e85e92c"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/metamorphicfacies.ttl",
+      "bytes": 17380,
+      "sha256": "79d2063ba6a73264e7a82e003395324fee08fd5bacd78aab6070ec15f1cef742"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/metamorphicgrade.ttl",
+      "bytes": 13432,
+      "sha256": "736c41823ec601aa1ded3257df13a1b653f2e4148855150f65362c7578e02c93"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/particleaspectratio.ttl",
+      "bytes": 19181,
+      "sha256": "6c210159c8fcbd800e4515dd848ad978cf9347d43240e23d5808af1040e1b40f"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/particleshape.ttl",
+      "bytes": 16525,
+      "sha256": "2eeaf0882e7d02d4b3cd1f82ed171476baa0dd3676cfecbfb991408f8a043ee5"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/particletype.ttl",
+      "bytes": 64766,
+      "sha256": "bdbedb8ab76e83d4f11d2765714851792c374e672bb1177c60ab815900a81ae4"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/planarpolaritycode.ttl",
+      "bytes": 4926,
+      "sha256": "fba7d7f2b6a060bc39045c168d12cfdfa984fd8dceaa4b7d71cb67cf0d427590"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/proportionterm.ttl",
+      "bytes": 13322,
+      "sha256": "8d572bdaa4b1a4737491ea2028f7531de6c97f9bb1a178d976cdff1ee1948dc7"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/simplelithology.json",
+      "bytes": 137329,
+      "sha256": "896f700b239d37e1c967aa1e634b5765d39e844120466eee0b0dc29bde69bddf"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/simplelithology.ttl",
+      "bytes": 361913,
+      "sha256": "d7bd6c7cb95d0bb589dceaf4e79646bf5601e14ff65ffb258f904c994a4e7f48"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/stratigraphicrank.ttl",
+      "bytes": 18624,
+      "sha256": "b4c092e9440c3597b2a9711cdf8779f1164a4f521c6f02e7237075c44920a21c"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/valuequalifier.ttl",
+      "bytes": 11054,
+      "sha256": "775373f445d8108818f93218df33fd92970b0b6e17f78f88a7e4144d215b01b7"
+    },
+    {
+      "path": "src/geosciml4china/data/cgi_vocabs_current/vocabularyrelation.ttl",
+      "bytes": 22116,
+      "sha256": "11b6d57c265313296ce36247751ba119922d9d65e1f6c3770ad90a821dab4630"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_color_library.json",
+      "bytes": 283335,
+      "sha256": "bdf4f0b97481518e9c46bdb615f9b523c2e59cb4afba658d2767ab66ee658e5d"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/_patterns_review.svg",
+      "bytes": 552920,
+      "sha256": "e7acb7bbab35d438fde30499b6715d4c7e6e72f1b2cffeb4d02c48b43f78da70"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/custom_delta_o_tile.svg",
+      "bytes": 1667,
+      "sha256": "c4beeecdaa94a5eb8a369df70b2b84d894b3b290c210f6b150beb4ca39d3e2c3"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/custom_gamma_delta_o_tile.svg",
+      "bytes": 1483,
+      "sha256": "d4cfb570a8d87c460b091ee38ef99abc27aebd2fb06c5249b0fd5d02bacc57c7"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/custom_gamma_o_tile.svg",
+      "bytes": 1396,
+      "sha256": "c96fd02ab32cdfd3d10816640ed9ca6dcb295f07d6481bb49c4850f34bebdd9c"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/custom_gamma_pi_tile.svg",
+      "bytes": 1163,
+      "sha256": "b83d9b7c2ce317465581e0fa717599233a57d94674c0f5292c46c4e7f3779e8b"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/custom_gamma_tile.svg",
+      "bytes": 1029,
+      "sha256": "5371961b6fbd655d37179e0ca2422324198d99e99ea5a2ce476540a048c01333"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/custom_omicron_phi_tile.svg",
+      "bytes": 1024,
+      "sha256": "1249b1f0273ca75fa2d5d3119c2ec9f94dae2c6b8ce24668d5f2c1f7cdfa8e46"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/custom_xi_gamma_tile.svg",
+      "bytes": 1466,
+      "sha256": "3fef625114499fca2fda59b618556a5b7460328778fbbdf7773f41f22875a213"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/patterns.json",
+      "bytes": 23499,
+      "sha256": "961c461ac2eec8d8b3db1d717a9bed0521786d099d81e181433dea52c23b2d56"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/patterns_t15.json",
+      "bytes": 5654,
+      "sha256": "4cbd83432502b2ef2bac3dfa950d2ca93b9725d73bcf2d854112938b9d319c28"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_al.svg",
+      "bytes": 794,
+      "sha256": "7aa102c69ce55f8d1b16c0f3505ba14f1e1151c854ac7174e87834db35468597"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_al_tile.svg",
+      "bytes": 1105,
+      "sha256": "c85ebd08a37fe7d2c04975ad3f5868e406a08e02a3183f54ad43d6638fd8eda8"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_alp.svg",
+      "bytes": 1115,
+      "sha256": "265e1d8e3ee3f80c8897349543d1c85092ca4438d930867c3a5c68570287382f"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_alp_tile.svg",
+      "bytes": 1872,
+      "sha256": "f39f2314bb0b939f8b27fa75719859ec590ec740e4b2acb7ed58701a62b72fdb"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_b.svg",
+      "bytes": 794,
+      "sha256": "7aa102c69ce55f8d1b16c0f3505ba14f1e1151c854ac7174e87834db35468597"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_c.svg",
+      "bytes": 944,
+      "sha256": "fab21192708029ca35853be00e7d0d0b03d17bb9147746008877e3381a664904"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_ch_tile.svg",
+      "bytes": 1369,
+      "sha256": "e39a9752285e505c08870d9aa911155bb8f2c95c8b5c1dd5ab1cdbf8899dbbdb"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_cl.svg",
+      "bytes": 944,
+      "sha256": "fab21192708029ca35853be00e7d0d0b03d17bb9147746008877e3381a664904"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_df.svg",
+      "bytes": 772,
+      "sha256": "5054efab072a2ecc64f98e4a99c204990fb3d18255cf1aeac6ed3de42320e9a4"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_dl.svg",
+      "bytes": 944,
+      "sha256": "fab21192708029ca35853be00e7d0d0b03d17bb9147746008877e3381a664904"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_el.svg",
+      "bytes": 772,
+      "sha256": "5054efab072a2ecc64f98e4a99c204990fb3d18255cf1aeac6ed3de42320e9a4"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_eol.svg",
+      "bytes": 1093,
+      "sha256": "589055a135c715a36d3d6d1ead007fdd066c51b5f21b6d06d3c33cf4509e546d"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_eol_tile.svg",
+      "bytes": 999,
+      "sha256": "b85bb012b8d94d79e30a002036577774cd6f1129503b1653b9396af32760e2dc"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_fl.svg",
+      "bytes": 950,
+      "sha256": "306392908b0483f04731999debeb97cad8c4796d2d4b73fbb7e6ee6e2bdf9439"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_fl_tile.svg",
+      "bytes": 2331,
+      "sha256": "361567b6a58bf1ecd9d527334a8b7ede434dc21b6b7517e5ae9fdf9e30f311cd"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_gfl.svg",
+      "bytes": 880,
+      "sha256": "173d6b0b19fd759708a04a244c59878509ea2ee5fbdb473a82dac5ec30b41d95"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_gfl_tile.svg",
+      "bytes": 1727,
+      "sha256": "81ae3d58b9a38657ff556492db83af644e25d1fe2c5087048a97fe5f83d63620"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_gl.svg",
+      "bytes": 794,
+      "sha256": "7aa102c69ce55f8d1b16c0f3505ba14f1e1151c854ac7174e87834db35468597"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_gl_tile.svg",
+      "bytes": 1630,
+      "sha256": "6ee26ae3593c061e9a1f285edf5ffad34f36e9de6f5fe3dd4825f44566a2e330"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_l.svg",
+      "bytes": 873,
+      "sha256": "23e5c550846d84f998ccb376ce806a2bb93c1e2db60543a7f6891c120be73296"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_l_tile.svg",
+      "bytes": 1184,
+      "sha256": "de1f9b5886833c323c7529a47ecd75b5470fd9639e7a736c4b74f4441bdf8882"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_lfl.svg",
+      "bytes": 804,
+      "sha256": "6705271a1ac183adb7d1bb7bfb12d6d31896fc57feea9a48f7b726f5c26130ee"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_lfl_tile.svg",
+      "bytes": 2195,
+      "sha256": "4afe3e3bd794dca968b369c7abd908bad2c0fea4664c7dee757ee9ef6868dd52"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_los.svg",
+      "bytes": 364,
+      "sha256": "7c6cf0c1b7049d3fdeed641473c17c3527c44a09fa1ea1d716d0c23ef456e52f"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_los_tile.svg",
+      "bytes": 1154,
+      "sha256": "5c18eb06a571be33cee8b79cb15dc94cfb26da1baad884a49c82ded886c18057"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_mr.svg",
+      "bytes": 1210,
+      "sha256": "0bcf3e2b2340df9a7214c95435ec891b73ab9128679d0b1f99a4bcc3d4c1d275"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_pl.svg",
+      "bytes": 794,
+      "sha256": "7aa102c69ce55f8d1b16c0f3505ba14f1e1151c854ac7174e87834db35468597"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_pl_tile.svg",
+      "bytes": 1572,
+      "sha256": "591fc9e595f554713debdb86eabeee01f6f6bd59560b64d28dc5b5e6a7746038"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_s.svg",
+      "bytes": 944,
+      "sha256": "fab21192708029ca35853be00e7d0d0b03d17bb9147746008877e3381a664904"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t05_vl_tile.svg",
+      "bytes": 1425,
+      "sha256": "e9c49d64c6bb24a32ca93880741061e348d98fb7859df591d6d9c1cf7a726c54"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_chi_O1_tile.svg",
+      "bytes": 1182,
+      "sha256": "7e34b4a6c7f10987613d39d6e04f0c0a269f1ef77cfeccc0734c67b783b6b322"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_delta_K2.svg",
+      "bytes": 2671,
+      "sha256": "a4107f86f1ba7588f5866b67d516fef0c004f0ad519ffd165c56ec00113d53ef"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_delta_K2_tile.svg",
+      "bytes": 996,
+      "sha256": "17e403d0533f4241fe7302d35a54bc68c9d0b60aba74bf22f97f91069d45d3d4"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_eta_gamma_J1.svg",
+      "bytes": 3031,
+      "sha256": "33c94a14447f4ac2d95203eb1bf15e9d08f71c0570e00bf4ca942a95dad879eb"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_eta_gamma_J1_tile.svg",
+      "bytes": 1327,
+      "sha256": "6118da77756e71cebbe77feb69132cc4b9bc34fab03b639f6beb2eeb0602b22f"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_gamma_delta_T2.svg",
+      "bytes": 2647,
+      "sha256": "69b81e0b8fb20ceb127d68ce3db7a3547e6525a5895b793339785961296deb8e"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_gamma_delta_T2_tile.svg",
+      "bytes": 1174,
+      "sha256": "f089937ec47ef8a8cc64248ea1552ce22c163fee3458d54fb1ffecbc4be21dd7"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_kappa_c_K1_tile.svg",
+      "bytes": 1224,
+      "sha256": "24cf24ff6d62810b75d77de79afd85da142e0a42bed78263affc2df9ba1d5ee5"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_kappa_xi_o_C2_tile.svg",
+      "bytes": 1806,
+      "sha256": "8f7fbee1c2987a7c9a34c6d2e669f81ad4873c1106d6d796b358c0a3f4fb6c84"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_nu_D3.svg",
+      "bytes": 1891,
+      "sha256": "f4714c6fefd9816914d68ec5670e829b5aff695e6cdb572671f0e6ddac521182"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_nu_D3_grid10x10.svg",
+      "bytes": 12594,
+      "sha256": "38cbdaabe729a482f5507b593b3b5e2bc2d9bb6933b822c7a31bc838ad8fc760"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_nu_D3_pattern.svg",
+      "bytes": 802,
+      "sha256": "cf67f4ebe5d34f633700a2ae05e6f791e916062bfb2b5b153ca925851b39b29e"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_nu_D3_tile.svg",
+      "bytes": 928,
+      "sha256": "b67b48cda2d20a8a93f183c0e4ffeda1c5e9489371f98f4d29216d9ff6f607d3"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t15_sigma_S.svg",
+      "bytes": 985,
+      "sha256": "7061c464051eb7a721961835a2b22b1cab62c6434f35ec7d9e9a2fa6e1ae4436"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t16_andesite_tile.svg",
+      "bytes": 1044,
+      "sha256": "b0a1aac23231f0d0dae5d26f6270d5a0323d86870e0fbba414d891c607ac4ff7"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t16_basalt_tile.svg",
+      "bytes": 1174,
+      "sha256": "2e91500664a6143ae8529f561ef50c481a800be60708879e13fcc2a21aa082f8"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t16_rhyolite_tile.svg",
+      "bytes": 1487,
+      "sha256": "4d20b00e272d896bd5adc3b7ef0f411e3f4d6523f9d02a61b3bb3108d0e0fbbf"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t16_trachyandesite_tile.svg",
+      "bytes": 1400,
+      "sha256": "cf68656c820e4f99d7872bad807e615ff75888239ac243d87e00f3fc1f5340ea"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t17_basalt_tile.svg",
+      "bytes": 1156,
+      "sha256": "8a82f2692fde2e08f0e4444d2779849af19ed8db3c8e068dc1c124b269a76099"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t24_cross_zigzag.svg",
+      "bytes": 497,
+      "sha256": "4b8d5e02fdfb26785b99c75be8b019aa946567ec76e652b63c08d740072f264b"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t24_hp_uhp.svg",
+      "bytes": 709,
+      "sha256": "407d6bd7ab4b0ce0127d91ad3d044f8bf2c07dbfe60b261c35fa8650ef98703c"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t24_intr_xhatch.svg",
+      "bytes": 710,
+      "sha256": "2773ad405f20feb3f215d2f5b2ba6b54a58733de35b45f05d014ef0a3970b705"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t24_melange.svg",
+      "bytes": 459,
+      "sha256": "2beaab9a7a93da28270fc53eaa73e83c8d4a7de471ec9959350253137a1622ef"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t24_metaplut.svg",
+      "bytes": 880,
+      "sha256": "5bc5771c12eadf80641da092bbc4e245e3decf5e55f3d52b8bc0b023d0072df3"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t24_migmatite.svg",
+      "bytes": 802,
+      "sha256": "9d62e35b06d235f74ca245b48266b8cac2b7af5b9a52b4b8263fb05453e91f11"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t24_strata_dash.svg",
+      "bytes": 877,
+      "sha256": "d1e32c082ffb9dcc6397470994d9ffdd2982f47ff699c6bccb5df5b9530d5cc1"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t24_strata_diag.svg",
+      "bytes": 458,
+      "sha256": "319c45dfc455c14dae9b675528a1baf9c19af3039a13619eb9626a4eccbfb9db"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t24_strata_diag_r.svg",
+      "bytes": 460,
+      "sha256": "9ee8553346f7a2b652d34c7380bad27e3b516841bb70798a27a422c40e50b3fa"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t24_strata_dots.svg",
+      "bytes": 769,
+      "sha256": "d6c80dbb90f50ebfae8adef0b7ec957509c17748127eafb1aa731b681222db59"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t24_strata_dots2.svg",
+      "bytes": 1493,
+      "sha256": "0ac91675178968d71ac22cb565bae6b93e392e92914a183503b925672d37a601"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t24_strata_vert.svg",
+      "bytes": 361,
+      "sha256": "cf12c86991d2a7c3452c235e10c46b9e3cc56c667ebb0fb7e4e719dc17341fc5"
+    },
+    {
+      "path": "src/geosciml4china/data/dzt0179_patterns/t24_subvolc.svg",
+      "bytes": 710,
+      "sha256": "2773ad405f20feb3f215d2f5b2ba6b54a58733de35b45f05d014ef0a3970b705"
+    },
+    {
+      "path": "src/geosciml4china/data/fossil_code_semantics.json",
+      "bytes": 1262,
+      "sha256": "f516636c73cd7709185ff0e359e99a5ad412bf93a72bb356a4cc850f984993e7"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.1.1/base/gml.xsd",
+      "bytes": 556,
+      "sha256": "5eb6a52a490b39c666e83c2fca60169686b31ebd3a4ba058550523fce59ef91a"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.1.1/profiles/gmlsfProfile/1.0.0/gmlsfLevels.xsd",
+      "bytes": 516,
+      "sha256": "27e8d9d7900e36cc1f519682b5826906425adc892e27b51a9484fd49b367a521"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/basicTypes.xsd",
+      "bytes": 15173,
+      "sha256": "c34d07abe421154361c766eec6b1e4ef28f66d3918042f1caa665b42fb818b12"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/coordinateOperations.xsd",
+      "bytes": 33869,
+      "sha256": "6d6a60091ad3dec7a5d52fb07d35b88ef1babfca5f0a841a31c7921e71af541f"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/coordinateReferenceSystems.xsd",
+      "bytes": 18793,
+      "sha256": "107c4ab76d52a03cdee2a843e78e57541af57f11d2c9ef9669854e8820aa57bd"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/coordinateSystems.xsd",
+      "bytes": 18998,
+      "sha256": "609a18090d94bbf62f8ac866559ba494f0e89c2c0a1bd9a9b3c1060c3aa3ecad"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/coverage.xsd",
+      "bytes": 21119,
+      "sha256": "96f5e3f414185b60df621c0c35d41846780327b851c15bdafbb7bca0b2469f91"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/datums.xsd",
+      "bytes": 16210,
+      "sha256": "1f474daf4301c500db9a19bfdbb777fe0845f6f37dfc02ab37364045a5c1354c"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/deprecatedTypes.xsd",
+      "bytes": 36030,
+      "sha256": "014630a17d04e2dd3e42c93b932be45dde23448dbaf2425b4ae5cb579e86c9c4"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/dictionary.xsd",
+      "bytes": 7227,
+      "sha256": "169773d9d5d76c9c51cd9df2d45ea40ffb3828adfc7d5b7bc0f328317a002bad"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/direction.xsd",
+      "bytes": 4245,
+      "sha256": "bfa0391dff4d070556081e70e30bb115c29bc954ecd582bda0129b6909cf9a5a"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/dynamicFeature.xsd",
+      "bytes": 6916,
+      "sha256": "c5b0ab21208db5e2558ef1e87fbc02af8f7f6abd1fd1f985ffaefb4afe182b42"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/feature.xsd",
+      "bytes": 5678,
+      "sha256": "93874999d50cea86583393c4e94b8336b66adda9536117539c8d08df861fae3c"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/geometryAggregates.xsd",
+      "bytes": 11720,
+      "sha256": "84f73356765e7d5b4e9c8199a508d8d33d80abaad897a86c887f371f7986a579"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/geometryBasic0d1d.xsd",
+      "bytes": 19206,
+      "sha256": "30cde25b1015d85b3fbc7c7aa4ad895319ed7b719476e4937da6cb206b1a8728"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/geometryBasic2d.xsd",
+      "bytes": 6753,
+      "sha256": "8efa96c2a994d30332eb05038f232f90af22814b089c1a50f4d21da93bd8e1bf"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/geometryComplexes.xsd",
+      "bytes": 5919,
+      "sha256": "bbce5e0577a90edec6522acb75eb0f255d05366cfba5faaa96c9b9bec531a97d"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/geometryPrimitives.xsd",
+      "bytes": 43499,
+      "sha256": "2c19bb38f93b5710e387f5f71de8faf0c1c3dba6e12095f6c0b07bc88bed460c"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/gml.xsd",
+      "bytes": 1096,
+      "sha256": "59b8487bfcb745e9be143f1f336d6fbdbd128bdc4cc3623681c4228e9b93a130"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/gmlBase.xsd",
+      "bytes": 12941,
+      "sha256": "6cf8431c7d46d1766f1ac19b8c47bde4447071d295bb3135e225bafab16e5f56"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/grids.xsd",
+      "bytes": 4196,
+      "sha256": "2bd7ec72f22c08bc934f593124ef35dc963960fb11d71b90e8418907fa7c385c"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/measures.xsd",
+      "bytes": 3172,
+      "sha256": "c214b27b0858a9b6901f43a56c0ee8eea2827bd67d8a46eeb77d10729b4439b6"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/observation.xsd",
+      "bytes": 5625,
+      "sha256": "58faa27149b965a0f4e86113c63b94cdeecfbf127a2430c3b08d021a0cd10f5b"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/referenceSystems.xsd",
+      "bytes": 4750,
+      "sha256": "372704789d973937ed94cedcd8932cb4fb1ebe57eccc007ea29b6b1cb2005f3d"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/temporal.xsd",
+      "bytes": 15867,
+      "sha256": "aa2b16f21edca6ba7c7d04842441e4bdc80a8e7344ebe9c0d2c71514be8acd24"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/temporalReferenceSystems.xsd",
+      "bytes": 12868,
+      "sha256": "74a25d850aa979c9c14c2fe5004d7961619ebe1fbcbc7d7924d389065007343d"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/temporalTopology.xsd",
+      "bytes": 7914,
+      "sha256": "088fe884e22a67b30a0e55c902d7c17f872609b606fb544aae2fdf7fff853af0"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/topology.xsd",
+      "bytes": 23176,
+      "sha256": "4835250e7d476e745917a65469bd97adb258bcb7398440704a6926ed730f759b"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/units.xsd",
+      "bytes": 12445,
+      "sha256": "2f677dbabd72eb1837a52af046ccbd61dc9c09e701a78aa6d026e354734c4cf4"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.2.1/valueObjects.xsd",
+      "bytes": 11643,
+      "sha256": "14deef982d5b4f2006a384312c560451af5ccb687956286a087028a75536002d"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gml/3.3/extdEncRule.xsd",
+      "bytes": 783,
+      "sha256": "4bcdc6f0b76fef6a6b025106ab2d5bf7702b9c52bd430245e3bfa72cf4e95687"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gsml/4.1/geologicTime.xsd",
+      "bytes": 23775,
+      "sha256": "e82a36cc4fdcdc10ba8d09a43ef241838be75ab9b7da6dd8d65cd17be4367172"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gsml/4.1/geosciml-lite.xsd",
+      "bytes": 63647,
+      "sha256": "1ac404c9ed7d7d17e8263938aef388b3c86660d8ca0a7dddf0d7ea7b1de6faac"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gsml/4.1/geoSciMLBasic.xsd",
+      "bytes": 80845,
+      "sha256": "d8c5b6c180e08e4c064121045fba26167eb34e7ddebb5d961d31b980f807eebf"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/gsml/4.1/geoSciMLExtension.xsd",
+      "bytes": 93988,
+      "sha256": "34ebd837524428406c9be30cfb92822fb20a5d977378a49dc29a1f1bb5e1cb12"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gco/basicTypes.xsd",
+      "bytes": 22481,
+      "sha256": "8b44b1b7e5f48008fb27f7ca70cc21cdab14bac11de869afe1e81fe8b1e662cb"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gco/gco.xsd",
+      "bytes": 1171,
+      "sha256": "0f0d068f74538502bffebe7da1bd7d8a3143476f7bfd0c109758b49899cfccb4"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gco/gcoBase.xsd",
+      "bytes": 4150,
+      "sha256": "3085db3c05a8024c910d601af7dfe18f715cbd83ba7a3066371619d484a8625a"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/applicationSchema.xsd",
+      "bytes": 3231,
+      "sha256": "c208207cd2a314abc506a9073d64520c7c3217d9044b7acb26dda38d02749fd7"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/citation.xsd",
+      "bytes": 15797,
+      "sha256": "66ba92b9c96d9a6168c5e1c7f1d2edd875fa25a659e21a1f91b8951e5a2d61e1"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/constraints.xsd",
+      "bytes": 6662,
+      "sha256": "ca9a415f9ebd33a0adc109328b0345f4faec65885a57db1d959fda475d664725"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/content.xsd",
+      "bytes": 11613,
+      "sha256": "9b21ef14f8f414f0cd94626b79d3405984cefc72047bf475e7fb59ae9b62737b"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/dataQuality.xsd",
+      "bytes": 31492,
+      "sha256": "1880516e4ecdefa7e096c11802b3f41212674e5baadfab93c8aae97050ac881b"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/distribution.xsd",
+      "bytes": 11939,
+      "sha256": "3c60be421723d7ab764d0281c5596e18484103d0de2dffcddbb3e56bdbc50d11"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/extent.xsd",
+      "bytes": 11578,
+      "sha256": "9bc6eb659debccb71d660df47944e66c310b76976834b97f128050a2cfac3dc5"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/freeText.xsd",
+      "bytes": 7283,
+      "sha256": "42dc68b045164b30fa55e6667c7ae317211ebd7f33908941dec0da362b2c5410"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/gmd.xsd",
+      "bytes": 1182,
+      "sha256": "082ac5f41694d3308fda6dbc33ce5c22b24a0d71e1678b1a4f3504cd2e843e70"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/identification.xsd",
+      "bytes": 20100,
+      "sha256": "8837a02694414aa9114278b05ba06b0af67ebc4777988c92f478c9b2a6c410b9"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/maintenance.xsd",
+      "bytes": 6113,
+      "sha256": "5d64de97d6c61b4e5079c98ea53d94c8f4ec48f8b9b175fd61266b41aa022537"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/metadataApplication.xsd",
+      "bytes": 9508,
+      "sha256": "45f7c20a3405e41a854ea9c596e3776046a7dc53dafe9c13752c01d7b6f95ae4"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/metadataEntity.xsd",
+      "bytes": 5948,
+      "sha256": "b8c818244ea4161378a96ae512d6c1931f83ad7627eb083137a26dc127c37877"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/metadataExtension.xsd",
+      "bytes": 6529,
+      "sha256": "0e2a851dc2f110f90e760bb88f8c5780794041453e5f1267847ba2875bbd3688"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/portrayalCatalogue.xsd",
+      "bytes": 2701,
+      "sha256": "55bbb34b289b4424ccf2e300b2adab8024a8d94d29ed3173f96b000d0e26ec5c"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/referenceSystem.xsd",
+      "bytes": 5824,
+      "sha256": "44516258ecb3274dccb04f54824e764ed73bb01daa9eab4bc42d01993b8f990f"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gmd/spatialRepresentation.xsd",
+      "bytes": 14164,
+      "sha256": "3310dcce10404480948a078edc47a229f07cee5bc514989ed4b9e6de65642f58"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gsr/gsr.xsd",
+      "bytes": 1192,
+      "sha256": "1124226864f3628e9f729c521e21938ae4ce4e0269c12ec234f43d141288d1f9"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gsr/spatialReferencing.xsd",
+      "bytes": 2191,
+      "sha256": "945947289c6aa295c98e44e9d11700d0d0e37592ac26345758ce34572f7ed3b3"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gss/geometry.xsd",
+      "bytes": 2736,
+      "sha256": "6aa979e096de26fa16113777eeeb6baaaeff84a8792daf47c92a4b7486e92331"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gss/gss.xsd",
+      "bytes": 1178,
+      "sha256": "ce07c53d556b7a94b5a737e239a84d128b98ae71f61ac108ed15be27dc004001"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gts/gts.xsd",
+      "bytes": 1185,
+      "sha256": "6453aabe25c67496a7d80cfd08bae78e5c3a2f6bf8a051abe1bab8e4ca00521c"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/iso/19139/20070417/gts/temporalObjects.xsd",
+      "bytes": 2822,
+      "sha256": "e8a9b9489eb80a43c9fef5a87e2b26f8410ddcbb12bf7cb92a4fa26c8cb9cdbe"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/om/2.0/observation.xsd",
+      "bytes": 19057,
+      "sha256": "78b171a95df2387bcffd6c935793212da7913ed149dc7efb71b9ce7957811698"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/sampling/2.0/samplingFeature.xsd",
+      "bytes": 10088,
+      "sha256": "bec3d69f63dcb220689cb65c50bfb08a1d134989fad24b213339b02ec69bdb81"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/samplingSpatial/2.0/spatialSamplingFeature.xsd",
+      "bytes": 6991,
+      "sha256": "6a7cc65e2f4059e5d5cbe66dd5153258341053a0b43fd3558c30dd2364136730"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/sweCommon/2.0/advanced_encodings.xsd",
+      "bytes": 9694,
+      "sha256": "964aa8e6011ddde4f9c939243749d3e8281082eab4730e08e248b013d2c0e27a"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/sweCommon/2.0/basic_types.xsd",
+      "bytes": 6657,
+      "sha256": "6593dc4e88fbc1384c3ade56efa567cbbb3768fae5ceb25f4d68c2bf818e3bf4"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/sweCommon/2.0/block_components.xsd",
+      "bytes": 8593,
+      "sha256": "617852c5964872c77e2feaed30286f909cbea85164c696701050eb425de50173"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/sweCommon/2.0/choice_components.xsd",
+      "bytes": 2968,
+      "sha256": "0d6d69f30f63c441b5b782466c234bffcd94ffef161d8fb997174e39eb854b11"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/sweCommon/2.0/record_components.xsd",
+      "bytes": 5106,
+      "sha256": "6d019296d996f8fbef1e417ab181e9e5d04748fdf656898391396deab7f61038"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/sweCommon/2.0/simple_components.xsd",
+      "bytes": 28611,
+      "sha256": "d7a3be9186878aacefc5840c517a2f5c91e894cd0b87d40aee315dc10b0cb7ce"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/sweCommon/2.0/simple_encodings.xsd",
+      "bytes": 4790,
+      "sha256": "fbdf0582473b258080680beddde5932a8d4c666c9e65655c426ddd2aeec47f4e"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/sweCommon/2.0/swe.xsd",
+      "bytes": 910,
+      "sha256": "3633c2a8f72261e9fa0afa8db3d9b7e54598183340b8e0c73da6d3d59fcefdb7"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/w3/1999/xlink.xsd",
+      "bytes": 8322,
+      "sha256": "c3dbbaa28b884377ecd4a6c49d1f12566d8227cb0dce8ced10c0f66f8fa266e3"
+    },
+    {
+      "path": "src/geosciml4china/data/geosciml_xsd/w3/2001/xml.xsd",
+      "bytes": 9123,
+      "sha256": "0bca167a1b2faabf9f2bb59a7c55c09b25c71974db4d6125f91a14b7071f5e9c"
+    },
+    {
+      "path": "src/geosciml4china/data/gzbd_codes.json",
+      "bytes": 4326,
+      "sha256": "dcba50e8c62a19bf199481a21199da003c8a8026b25db9eb23696836ff2d6229"
+    },
+    {
+      "path": "src/geosciml4china/data/gzeeb_codes.json",
+      "bytes": 5987,
+      "sha256": "6b5f801f627b563e8bcb9e28047be7d980a9379d1bbd947cf679f2595872a802"
+    },
+    {
+      "path": "src/geosciml4china/data/gzeld_codes.json",
+      "bytes": 403,
+      "sha256": "f4bd2bf631272989ac8c5e96b10e6ba6c56a2a80d951565dda23f88232f21513"
+    },
+    {
+      "path": "src/geosciml4china/data/ics_2020_eras.json",
+      "bytes": 46702,
+      "sha256": "9060af1334e3ec1bb23029cb3b01d815229d62902d3582be48f56fb25f7d45e6"
+    },
+    {
+      "path": "src/geosciml4china/data/xinjiang_stratigraphic_contacts.csv",
+      "bytes": 49898,
+      "sha256": "8e6577a51a4cdd9f6e713e7a794e0b13006e4ebc33090067623c41bcc952cd65"
+    },
+    {
+      "path": "src/geosciml4china/data.py",
+      "bytes": 1729,
+      "sha256": "8ab4853427c30d147076309c43c6ab57c28f65ffe0890cd6831ff995757d8617"
+    },
+    {
+      "path": "src/geosciml4china/pipeline.py",
+      "bytes": 18285,
+      "sha256": "c1978513aff7458a0f64b914ea1be7dc3c634147d5f51546c23df52a46d81199"
+    },
+    {
+      "path": "src/geosciml4china/preflight.py",
+      "bytes": 6510,
+      "sha256": "5b05dc1e967ef0919d0c5ff8a8b311887e2f8564d41e485a80dd73fcf4a09bb0"
+    },
+    {
+      "path": "src/geosciml4china/probe.py",
+      "bytes": 9908,
+      "sha256": "29f43aac58b4dde0e3a66464ab2a1e63a6afd496c847ddd54b0aa35cefdc66ca"
+    },
+    {
+      "path": "src/geosciml4china/render/__init__.py",
+      "bytes": 494,
+      "sha256": "2646839bbd128c07b3dad3beb823fd9f173287d883e647c447fbf327888f433c"
+    },
+    {
+      "path": "src/geosciml4china/render/adapters.py",
+      "bytes": 9247,
+      "sha256": "fed5d1a1eac50f9f454f5ba0b441b570beb797e7fa164111f0cb9579c49d6585"
+    },
+    {
+      "path": "src/geosciml4china/render/certified.py",
+      "bytes": 10174,
+      "sha256": "d2cb92299375a4c3f934494a53224c15e020bd49e43e162c4d497ba75a18fa54"
+    },
+    {
+      "path": "src/geosciml4china/render/codemap.py",
+      "bytes": 4101,
+      "sha256": "971d287eda976d18221b2669e78ddaba871ff735cfebd40dbd8c535d63e09ee4"
+    },
+    {
+      "path": "src/geosciml4china/render/diff.py",
+      "bytes": 2898,
+      "sha256": "32b5baaf7d1a225ffce644659fc5b24d4af734537eb175d2d7a716f82582da08"
+    },
+    {
+      "path": "src/geosciml4china/render/fault_measure.py",
+      "bytes": 10805,
+      "sha256": "a9a0ff999aff8f24d0a693bf8921bc3f6e3c5f88823b5cfd55e09d7422019ab9"
+    },
+    {
+      "path": "src/geosciml4china/render/frame.py",
+      "bytes": 14304,
+      "sha256": "241f967e9ca36efb37754621782f6bfd6b5187f9230d8128dbd6af4be82aa3d8"
+    },
+    {
+      "path": "src/geosciml4china/render/gap_report.py",
+      "bytes": 12154,
+      "sha256": "60fa215f9df027b92d22da5f566a23825aa30e86a750c741fa3ad638c95eab82"
+    },
+    {
+      "path": "src/geosciml4china/render/gml_overlay.py",
+      "bytes": 14161,
+      "sha256": "886df20a0e08b0f98231661890104f0b2cf9083ae2116a99d5cbc87a09461bce"
+    },
+    {
+      "path": "src/geosciml4china/render/map_builder.py",
+      "bytes": 7964,
+      "sha256": "b483714b0020edffd3a9821f1673ccf3914343b992410063d091643e5691556d"
+    },
+    {
+      "path": "src/geosciml4china/render/masks.py",
+      "bytes": 4148,
+      "sha256": "a486d6899592ebca8c6f3665af1d8cb220128c52d065acb08b4bb9bdcb2360ba"
+    },
+    {
+      "path": "src/geosciml4china/render/mirror.py",
+      "bytes": 22156,
+      "sha256": "2e0be259dd3154623e70e24f23bfe0d614e205ec415b7999b23e729c975da386"
+    },
+    {
+      "path": "src/geosciml4china/render/render.py",
+      "bytes": 18418,
+      "sha256": "0db864f9e972ebfaaac754bbfb649f5f048e1e788aabe7ed7f7cea6721d08a9c"
+    },
+    {
+      "path": "src/geosciml4china/render/sources.py",
+      "bytes": 1757,
+      "sha256": "9ec7e01be065ef061a9f28112e2d0e913573192cef2b2483d3fa6e79fa7d7684"
+    },
+    {
+      "path": "src/geosciml4china/render/stylegen.py",
+      "bytes": 44546,
+      "sha256": "8f1a88cfed121b678fe8e2a5fe5fe8508ce3121a9f1256353860590c591e4916"
+    },
+    {
+      "path": "src/geosciml4china/render/stylegen_fault.py",
+      "bytes": 15342,
+      "sha256": "7767b8a1a4604d2c7ca23fb6cf84231e3059dc84b42c4bf60583d5f6c0e4c982"
+    },
+    {
+      "path": "src/geosciml4china/scope.py",
+      "bytes": 4399,
+      "sha256": "5d57628bc86ba1f0f120b1b1bda5f235601d0fca4fbbb0e25b7031d8c1f54c7c"
+    },
+    {
+      "path": "src/geosciml4china/sheets.py",
+      "bytes": 14333,
+      "sha256": "61c79bafa65041bbe873e689205e90a9ebb6d4eba12ca1efb268c368bab99c4a"
+    },
+    {
+      "path": "tests/test_attitudes_fit.py",
+      "bytes": 7139,
+      "sha256": "cfe49051f79b7943f34e597eb5d11d287174bda6543bb4760f4de7e06d033b30"
+    },
+    {
+      "path": "tests/test_aux_triplets_source.py",
+      "bytes": 1705,
+      "sha256": "86135504424a4cd900830110b0ed7918b6e3b667be056ed4f40faec8e6c9d8be"
+    },
+    {
+      "path": "tests/test_build_attitudes_synthetic.py",
+      "bytes": 7128,
+      "sha256": "ade050887465e5726975bcec2fcd3c08c3239fab3936455b252e4a4abe04e26e"
+    },
+    {
+      "path": "tests/test_build_graphic_sidecar.py",
+      "bytes": 15827,
+      "sha256": "83f19ecf58484ff5d7989015817481bd9f30183b9776db18ed39a28d08d68fc3"
+    },
+    {
+      "path": "tests/test_census.py",
+      "bytes": 1931,
+      "sha256": "6bb9f90a5fcede91e1153fdd295cc3fe67a1afe82b982bad2803a52312c022f9"
+    },
+    {
+      "path": "tests/test_certified_geopdf.py",
+      "bytes": 11063,
+      "sha256": "d486fa254ca561a47ce33b79147547ec48caf71eba795ee37350ae5d0a2ca970"
+    },
+    {
+      "path": "tests/test_codebook.py",
+      "bytes": 13217,
+      "sha256": "25792d52f357d506bc4a25994ffbe9bdb8694497042460ca7d73b27724e06e40"
+    },
+    {
+      "path": "tests/test_confidence.py",
+      "bytes": 10936,
+      "sha256": "798a05ad6c96d6fbe598b642c298add255829be1575f3537197b3248fe2f5573"
+    },
+    {
+      "path": "tests/test_contact_topology.py",
+      "bytes": 4026,
+      "sha256": "abdbd517f601c94329683a7000e55d860cdcbad622bcb933e6f256c6e9640ed5"
+    },
+    {
+      "path": "tests/test_decision_store.py",
+      "bytes": 11328,
+      "sha256": "89d653a6bfcc9bde8add50d4757e5280a821a41e7bbf3208d87ecce7d22d2e4b"
+    },
+    {
+      "path": "tests/test_entities_aux_verdict.py",
+      "bytes": 819,
+      "sha256": "ff21acf53bb5ba21709bb08a5e47027956332f597f6f8bd2de9c2d0b0639ca4a"
+    },
+    {
+      "path": "tests/test_entities_geometry.py",
+      "bytes": 2064,
+      "sha256": "bff90bfa20b7a2e166e929aea9102dcc51b5ddd2123cf7a032a1b14fcc1e6c44"
+    },
+    {
+      "path": "tests/test_epoch.py",
+      "bytes": 5872,
+      "sha256": "1d88860901872e3a83463f065ddbebcf2e3b3c3da325b1c9e114d0a7fc689cfc"
+    },
+    {
+      "path": "tests/test_fault_conflict_adjudications.py",
+      "bytes": 3115,
+      "sha256": "737b3c7a261847b535c2f18ec453fd2ee6af8e7cde20b7e53419d4e3ddd94781"
+    },
+    {
+      "path": "tests/test_fault_contact_coincidence.py",
+      "bytes": 1193,
+      "sha256": "5eacc25b42bff1b4999bc4c1cadf15d6a61cb4a24928ab85f54fdf67f4e38cf5"
+    },
+    {
+      "path": "tests/test_fault_evidence_channels.py",
+      "bytes": 3752,
+      "sha256": "ee6d104fce62dc567a77a7676afd84cc1faa5bfd98bab5d349b3e7156b93de2e"
+    },
+    {
+      "path": "tests/test_fault_overlap_strict.py",
+      "bytes": 2645,
+      "sha256": "b67b497f8bb80b346195639b8fc09caf52f55cfdfc9715abcaea0b3b1ccf86eb"
+    },
+    {
+      "path": "tests/test_glyphcls.py",
+      "bytes": 9023,
+      "sha256": "ba576c49b582c9b5945201a65d093f9b4959b901ec679a938f90536d8e2cad46"
+    },
+    {
+      "path": "tests/test_graphic_semantics.py",
+      "bytes": 23936,
+      "sha256": "4a3a6b5b617ac7045efca8d3c5b8b2d420540a2e15ceaba97d23695d887340c4"
+    },
+    {
+      "path": "tests/test_gzeeb_decision_mle.py",
+      "bytes": 10526,
+      "sha256": "52ffaac670f10d27a6c8dab6319cbe2d1e576eb632e057f5e2868766f9b24d82"
+    },
+    {
+      "path": "tests/test_gzeeb_entity_hooks.py",
+      "bytes": 1784,
+      "sha256": "a7a47c1641f24987c9b202780e571cac05c47e449528c38872fd7b9fc2da28da"
+    },
+    {
+      "path": "tests/test_gzeeb_evidence_rules.py",
+      "bytes": 4074,
+      "sha256": "d699807eef592553c5bf3f8de79e1e407251604cd7bf1895b8f98ffade4d6b24"
+    },
+    {
+      "path": "tests/test_package_boundary.py",
+      "bytes": 5747,
+      "sha256": "6a151cbad85c458dacc0fcdc7635ceb68e955b03a8842ac4380c640e93281d4d"
+    },
+    {
+      "path": "tests/test_preflight_identity.py",
+      "bytes": 1143,
+      "sha256": "9b998ea3e89bed20bb50249ad97708dce3cc29859b8b16c2d3dbd780d495d481"
+    },
+    {
+      "path": "tests/test_product_semantic_gate.py",
+      "bytes": 2890,
+      "sha256": "9237e75599d766996b93eed8bc2490be9d231bb789fe9ec7677ef3750a57301e"
+    },
+    {
+      "path": "tests/test_relation_rulings.py",
+      "bytes": 2258,
+      "sha256": "7a41eac58f6282638ce1a51193ec8cbbc962a0e9395f6e39c6f8b10ead70c18d"
+    },
+    {
+      "path": "tests/test_render_frame.py",
+      "bytes": 11065,
+      "sha256": "c69372513deaed7f306c2bca93ca8b5b1ff2350be0ae5cb4850b1bfd180d4e63"
+    },
+    {
+      "path": "tests/test_solid_side_contact_rule.py",
+      "bytes": 1210,
+      "sha256": "071b8f00b6f8686d3ff373eb0025fd4e7d109a60f0b9ed9413a16be759bdbbd4"
+    },
+    {
+      "path": "tests/test_structure_guided_attribution.py",
+      "bytes": 2123,
+      "sha256": "9144dc103b28622f0864cdaa82581d9b2404ec20ebe4d146c83110a45cb6546e"
+    },
+    {
+      "path": "tests/test_td_project_audit.py",
+      "bytes": 12834,
+      "sha256": "cb9290f8d47e6f29d3fb5e148ca31139cf3a7d189c9e5b92647c86625cac5e64"
+    },
+    {
+      "path": "tests/test_tick_fault_angle.py",
+      "bytes": 4308,
+      "sha256": "1ee11c4df313f31ba781ad1c19e81475f3808c890e1ef449bd651d47cdaecbd4"
+    },
+    {
+      "path": "tests/test_triplet_rulings.py",
+      "bytes": 1761,
+      "sha256": "84d8a0a884ff66dd17f7b9f2bb7cf5caa47a845c3bc96e50c409b0720ca1a8be"
+    },
+    {
+      "path": "tests/test_unit_calibration.py",
+      "bytes": 9165,
+      "sha256": "c4c2659bed39a88b6246eef158e0b1968519cf668b67b47076787ca3b050ac60"
+    },
+    {
+      "path": "tests/test_visual_semantics.py",
+      "bytes": 21308,
+      "sha256": "6dcda7029019605d9d0bdfbbb38abd482f682ce697b08f533fe826321594f13c"
+    },
+    {
+      "path": "VERIFICATION.json",
+      "bytes": 1304,
+      "sha256": "0a227f052c13ad1b7feaa1d712472042206f8a7fe18ffbb44d416a3f86e8ca2a"
+    }
+  ]
+}
