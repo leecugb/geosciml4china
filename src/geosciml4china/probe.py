@@ -18,17 +18,121 @@ from __future__ import annotations
 
 import argparse
 import collections
+import hashlib
 import json
 import os
 from pathlib import Path
+
+
+def _bootstrap_visual_semantics(root: Path, key: str, code: str) -> dict:
+    """Create an opt-in native visual config only when no registry exists.
+
+    A copied SLIB alone does not activate structure-driven semantics. New clean
+    roots get an explicit, hash-pinned configuration with visual_semantics=True;
+    existing sheet or legacy registries and human rulings are never overwritten.
+    """
+    slib = root / "SLIB"
+    candidates = []
+    for alias in dict.fromkeys(str(value) for value in (key, code) if str(value)):
+        candidates.extend((
+            root / "data" / f"graphic_semantics_{alias}.json",
+            root / f"graphic_semantics_{alias}.json",
+            root / "data" / f"line_style_semantics_{alias}.json",
+            root / f"line_style_semantics_{alias}.json",
+            root / "data" / f"glyph_semantics_{alias}.json",
+            root / f"glyph_semantics_{alias}.json",
+        ))
+    if any(path.exists() for path in candidates) or not slib.is_dir():
+        return {"created": False, "config_path": "",
+                "reason": "existing_registry" if any(path.exists() for path in candidates) else "missing_slib"}
+    (root / "data").mkdir(exist_ok=True)
+    hashes = {}
+    for name in ("Subgraph.lib", "LINESTY.lib", "Fillgrph.lib", "Colorlib.lib", "Pcolor.lib"):
+        path = slib / name
+        if path.is_file():
+            hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    path = root / "data" / f"graphic_semantics_{key}.json"
+    payload = {
+        "schema": "geosciml4china/graphic-config/v1",
+        "slib": "SLIB",
+        "slib_sha256": hashes,
+        "linetype_semantics": {},
+        "fault_linetype_semantics": {},
+        "symbol_semantics": {},
+        "fingerprint_recipe": "linesty-feature-v1",
+        "visual_semantics": True,
+        "provenance": "native_visual_bootstrap",
+    }
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"created": True, "config_path": str(path), "slib_dir": str(slib),
+            "reason": "native_visual_bootstrap"}
 
 
 def _load_l0(root: Path, fname: str):
     # 强制 raw：普查契约=图幅原始 MapGIS 数据（管道运行过的进程内
     # JWD_SOURCE 可能已被标定域设为 geojson——setdefault 会静默读错源）
     os.environ["JWD_SOURCE"] = "raw"
-    from pymapgis.semantics import load_source_layer
+    from geosciml4china.semantics import load_source_layer
     return load_source_layer(str(root), fname, graphic=(fname.endswith(".WT")))
+
+
+def fault_aux_category_candidates(wt) -> list[dict]:
+    """Enumerate native WT auxiliary categories without changing selection authority.
+
+    The returned candidates expose symbol evidence and eligibility.  The legacy
+    first-compatible category remains the default profile choice, but reviewers
+    can now see every compatible category before accepting it.
+    """
+    candidates = []
+    for category in wt["CHFCEC"].unique():
+        subset = wt[wt["CHFCEC"] == category]
+        counts = collections.Counter()
+        for value in subset["symbol_no"]:
+            try:
+                counts[str(int(float(value)))] += 1
+            except (TypeError, ValueError):
+                continue
+        has_1281 = counts.get("1281", 0)
+        partners = [code for code in counts if code not in ("1281", "0")
+                    and counts[code] >= max(2, has_1281 // 2)]
+        main = bool(has_1281 and partners)
+        fallback = counts.get("1894", 0) >= 2 or counts.get("1851", 0) >= 2
+        if main:
+            b_raw = int(partners[0])
+            rule = "1281_with_partner"
+        elif fallback:
+            b_raw = 1894 if counts.get("1894", 0) >= counts.get("1851", 0) else 1851
+            rule = "1894_or_1851_census"
+        else:
+            b_raw = 1894
+            rule = "insufficient"
+        candidates.append({
+            "category": str(category), "symbol_counts": dict(counts),
+            "has_1281": has_1281, "partners": partners,
+            "b_symbol_raw": b_raw, "eligible": main or fallback,
+            "selection_rule": rule,
+        })
+    return candidates
+
+
+def choose_aux_category(candidates: list[dict]) -> tuple[str, int]:
+    """Preserve the legacy first-compatible profile selection."""
+    for candidate in candidates:
+        if candidate["selection_rule"] == "1281_with_partner":
+            return candidate["category"], candidate["b_symbol_raw"]
+    for candidate in candidates:
+        if candidate["selection_rule"] == "1894_or_1851_census":
+            return candidate["category"], candidate["b_symbol_raw"]
+    return "", 1894
+
+
+def line_aux_category_census(frame) -> dict:
+    """Read-only 098 CHFCCD census; no category semantics are assigned."""
+    if frame is None:
+        return {"present": False, "total": 0, "categories": {}}
+    return {"present": True, "total": int(len(frame)),
+            "categories": {str(key): int(value) for key, value in
+                           frame["CHFCCD"].value_counts().items()}}
 
 
 def probe(root: Path, key: str, register: bool = False) -> dict:
@@ -44,28 +148,10 @@ def probe(root: Path, key: str, register: bool = False) -> dict:
         ys += [pt[1] for ring in polys for pt in ring]
     lat_mid = round(sum(ys) / len(ys), 1)
 
-    # ② aux 类词与 b 子图号（BB099 普查）
+    # ② aux 类词与 b 子图号（BB099 全类别普查；默认选择保持原首兼容项）
     wt = _load_l0(root, "LDZOFBB099.WT")
-    cats = collections.Counter(str(c) for c in wt["CHFCEC"])
-    aux_cat, b_raw = "", 1894
-    for cat in cats:
-        sub = wt[wt["CHFCEC"] == cat]
-        sn = collections.Counter(str(int(float(s))) for s in sub["symbol_no"])
-        has_1281 = sn.get("1281", 0)
-        partners = [k for k in sn if k not in ("1281", "0")
-                    and sn[k] >= max(2, has_1281 // 2)]
-        if has_1281 and partners:
-            aux_cat = cat
-            b_raw = int(partners[0])
-            break
-    if not aux_cat:  # 无 1281 配对——退而取含 1894/1851 的类词
-        for cat in cats:
-            sub = wt[wt["CHFCEC"] == cat]
-            sn = collections.Counter(str(int(float(s))) for s in sub["symbol_no"])
-            if sn.get("1894", 0) >= 2 or sn.get("1851", 0) >= 2:
-                aux_cat = cat
-                b_raw = 1894 if sn.get("1894", 0) >= sn.get("1851", 0) else 1851
-                break
+    candidates = fault_aux_category_candidates(wt)
+    aux_cat, b_raw = choose_aux_category(candidates)
 
     # ③ 计数
     counts = {}
@@ -104,9 +190,15 @@ def probe(root: Path, key: str, register: bool = False) -> dict:
     except Exception:
         pass
 
+    try:
+        line098 = _load_l0(root, "LDZOFBB098.WL")
+    except Exception:
+        line098 = None
     out = {
         "key": key, "root": str(root), "lat_mid": lat_mid,
         "aux_filter": aux_cat, "b_symbol_raw": b_raw,
+        "aux_filter_candidates": candidates,
+        "line_aux_category_census": line_aux_category_census(line098),
         "counts": counts, "poly_dist": poly_dist,
         "n_units_raw": len(units), "warnings": warnings,
     }
@@ -144,9 +236,12 @@ def _register(out: dict, root: Path, key: str, title=None, code=None) -> None:
     """运行时注册（probe --register 与 onboard 共用）：PROFILES + sheets +
     verify EXPECT 占位画像。title/code 缺省取零注入模板值。"""
     from geosciml4china.sheets import register_sheet, Sheet
-    from pymapgis.semantics.profile import PROFILES, SheetProfile
+    from geosciml4china.semantics.profile import PROFILES, SheetProfile
     _title = title or f"零注入接入 {key}"
     _code = code or f"J43T00000{key[-1]}"
+    visual = _bootstrap_visual_semantics(root, key, _code)
+    if visual.get("created"):
+        print(f"   原生视觉语义配置: {Path(visual['config_path']).name}（visual_semantics=True）")
     PROFILES[key] = SheetProfile(
         sheet=key, sheet_title=_title,
         center_lat_hint=out["lat_mid"], bbox_margin_frac=0.05,

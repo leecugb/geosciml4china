@@ -34,6 +34,7 @@ class OverlayEntry:
     contradiction: bool = False
     description: str = ""
     senses: list = field(default_factory=list)  # 全部 movementSense 词（多块）
+    dip_hi: float | None = None                # 区间上限；dip 保留下限
 
 
 def _first_float(text: str | None) -> float | None:
@@ -78,8 +79,12 @@ def read_gml_overlays(gml_path: str | Path,
             if po is not None and e.azimuth is None:
                 az = po.find(f"{GSMLB}azimuth//{GSMLB}lowerValue")
                 dp = po.find(f"{GSMLB}dip//{GSMLB}lowerValue")
+                dp_hi = po.find(f"{GSMLB}dip//{GSMLB}upperValue")
                 e.azimuth = _first_float(az.text if az is not None else None)
                 e.dip = _first_float(dp.text if dp is not None else None)
+                e.dip_hi = (_first_float(dp_hi.text) if dp_hi is not None else None)
+                if e.dip_hi == e.dip:
+                    e.dip_hi = None  # 单值 QuantityRange 的 lower=upper，不冒充区间
         # 段级优先级：走滑钩（段定义性）> 正/逆（b 判别）> 无运动
         for cand in e.senses:
             if cand in ("dextral", "sinistral"):
@@ -221,7 +226,7 @@ def render_movement_sense_overlay(ax, entries, sds_gdf, *,
     承担）；走滑旋向指示保留（六类测量模式不含旋向）——draw_marks=False
     时正/逆只入桶不绘制，走滑钩线始终绘制。
     """
-    from pymapgis.rendering.symbol_engine import (
+    from geosciml4china.render.symbol_engine import (
         draw_normal_fault_ticks, draw_reverse_fault_teeth)
 
     geom_by_fid = {str(r["FEATUREID"]): r.geometry for _, r in sds_gdf.iterrows()}
@@ -278,7 +283,7 @@ def render_movement_sense_overlay(ax, entries, sds_gdf, *,
 def render_contradiction_overlay(ax, entries, sds_gdf, *,
                                  zorder: int = 30,
                                  color=(0.85, 0.0, 0.85)) -> dict:
-    """编图矛盾 7 段：警示描边 + 中点'矛盾'注记。"""
+    """Active contradiction entries: warning outline and midpoint label."""
     geom_by_fid = {str(r["FEATUREID"]): r.geometry for _, r in sds_gdf.iterrows()}
     hit, miss = [], []
     for e in entries:
@@ -297,4 +302,4 @@ def render_contradiction_overlay(ax, entries, sds_gdf, *,
                 ha="center", zorder=zorder + 1,
                 bbox=dict(fc="white", ec=color, alpha=0.8, lw=0.5, pad=0.6))
         hit.append(e.feature_id)
-    return {"hit": hit, "miss": miss, "expected": 7}
+    return {"hit": hit, "miss": miss, "expected": len(hit) + len(miss)}

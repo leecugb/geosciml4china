@@ -34,12 +34,13 @@ from shapely.ops import unary_union
 # 极简读取器——rendering/semantics 子包未发布；缺席时绑定 None 使模块
 # import 安全，执行路径首用自然报错；完整栈在场行为不变）
 try:
-    from pymapgis.rendering.aux_logic import pair_dip_annotations
-    from pymapgis.semantics.profile import get_profile
+    from geosciml4china.render.aux_logic import pair_dip_annotations
+    from geosciml4china.semantics.profile import get_profile
 except ModuleNotFoundError:  # PyPI-minimal 环境
     pair_dip_annotations = get_profile = None
 
 from ..sheets import get_sheet
+from ..semantics.dip import parse_fault_dip_annotation
 
 SIDE_NOISE_M = 20.0      # 侧别噪声阈值（点垂直距<20m 侧别不可判）
 MIN_AB_M = 200.0         # a-b 最小间距（符号重叠级）
@@ -190,14 +191,18 @@ def calibrate_aux(sheet_key: str, out_dir=None) -> dict:
             pt = wt.iloc[int(r["aux_idx"])].geometry
             b_pts[int(r["aux_idx"])] = (pt.x, pt.y)
         nums = []
+        from .auxchain import native_annotation_text
         for _, r in num_cat.iterrows():
-            m = re.fullmatch(r"(\d+(?:\.\d+)?)°?", str(r["CHFCED"]).strip())
-            if not m:
+            annotation_text = native_annotation_text(r)
+            measurement = parse_fault_dip_annotation(annotation_text)
+            if measurement is None:
                 anomalies.append({"aux_idx": int(r["_src_id"]), "kind": "number",
-                                  "reason": f"倾角文本不可解析: {str(r['CHFCED'])!r}"})
+                                  "reason": f"倾角文本不可解析: {annotation_text!r}"})
                 continue
             nums.append({"aux_idx": int(r["_src_id"]), "x": r.geometry.x,
-                         "y": r.geometry.y, "dip": float(m.group(1))})
+                         "y": r.geometry.y, "dip": measurement.lower,
+                         "dip_hi": measurement.upper, "dip_raw": measurement.raw,
+                         "dip_kind": measurement.kind})
         out = pair_dip_annotations(nums, b_pts, LON_M, LAT_M, max_pair_m=PAIR_MAX_M)
         for p in out:
             if p.get("anomaly"):
@@ -208,10 +213,15 @@ def calibrate_aux(sheet_key: str, out_dir=None) -> dict:
             brow = assoc[assoc["aux_idx"] == bidx].iloc[0]
             pairs_rows.append({
                 "num_idx": p["aux_idx"], "dip": p.get("dip"),
+                "dip_hi": p.get("dip_hi"), "dip_raw": p.get("dip_raw", ""),
+                "dip_kind": p.get("dip_kind", ""),
                 "seg_num": "", "idx1894": bidx, "seg_1894": "",
                 "dist_m": p["dist_m"], "same_seg": "",
             })
             assoc.loc[assoc["aux_idx"] == bidx, "dip"] = p.get("dip")
+            assoc.loc[assoc["aux_idx"] == bidx, "dip_hi"] = p.get("dip_hi")
+            assoc.loc[assoc["aux_idx"] == bidx, "dip_raw"] = p.get("dip_raw", "")
+            assoc.loc[assoc["aux_idx"] == bidx, "dip_kind"] = p.get("dip_kind", "")
     if pairs_rows:
         pd.DataFrame(pairs_rows).sort_values("num_idx").to_csv(
             outdir / f"fault_aux_number_{prof.b_symbol_raw}_pairs.csv",

@@ -26,15 +26,18 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
+from shapely.geometry import LineString, Point
+
+from ..semantics.dip import parse_fault_dip_annotation
 
 RED = tuple(v / 255.0 for v in (180, 0, 0))   # pymapgis 辅助点层 (180,0,0)
 
 
-def load_measure_points(lite_dir: str | Path) -> list[dict]:
-    """fault_attitude_point_view.geojson → [{x, y, az, dip, mode, sds_uri}]
+def load_measure_points(lite_dir: str | Path, *, frame=None) -> list[dict]:
+    """Load measurement points and apply the shared RenderFrame once.
 
-    2026-10-02 语义 id 裁定：视图 identifier 不再承载 aux_idx（图元 id
-    不入产品）——原 aux_idx 解析删除（下游绘制未消费该字段）。
+    Coordinates are stored as lon/lat in Lite.  When a projected frame is
+    supplied, this is the sole transform point for the fifth-view points.
     """
     p = Path(lite_dir) / "fault_attitude_point_view.geojson"
     if not p.exists():
@@ -45,15 +48,20 @@ def load_measure_points(lite_dir: str | Path) -> list[dict]:
         pr = ft["properties"]
         x, y = ft["geometry"]["coordinates"][:2]
         dip_txt = pr.get("observedValue")
-        dip = None
-        try:
-            dip = float(dip_txt) if dip_txt not in (None, "", "unknown") else None
-        except (TypeError, ValueError):
-            dip = None
+        measurement = (None if dip_txt in (None, "", "unknown")
+                       else parse_fault_dip_annotation(dip_txt))
+        dip = measurement.lower if measurement is not None else None
+        dip_label = (measurement.normalized if measurement is not None
+                     and measurement.is_range else
+                     (str(int(measurement.lower)) if measurement is not None else ""))
+        if frame is not None and not frame.is_identity:
+            x, y = frame.transform_xy(x, y)
         out.append({
             "x": x, "y": y,
             "az": float(pr.get("symbolRotation") or 0.0),
             "dip": dip,
+            "dip_label": dip_label,
+            "dip_kind": measurement.kind if measurement is not None else "",
             "mode": pr.get("description") or "",
             "sds_uri": pr.get("featureOfInterest_uri"),
         })
@@ -96,6 +104,11 @@ def _seg_frame_m(coords_m, s_m: float):
     return (px, py), (tx, ty), (-ty, tx), total
 
 
+def projected_arc_s(coords_m, x_m: float, y_m: float) -> float:
+    """Return the exact metric arc position of a measurement foot on its host."""
+    return float(LineString(coords_m).project(Point(x_m, y_m)))
+
+
 def draw_fault_measure_points(ax, points, sds_gdf, *, lon_m: float, lat_m: float,
                               meters_per_px: float | None = None,
                               arrow_len_px: float = 16.0,
@@ -109,7 +122,7 @@ def draw_fault_measure_points(ax, points, sds_gdf, *, lon_m: float, lat_m: float
     样式 100% 对齐 pymapgis render_fault_aux_layer（箭头=主线+燕尾、
     双短线=「=」字形、注释=右侧智能偏移）；尺寸按像素经 meters_per_px
     换算（区分经/纬每度米数，与 pdf_writer 同一做法）。
-    sds_gdf: 断层层（度几何，FEATUREID 键）。"""
+    sds_gdf: 断层层（度几何，FEATUREID 或 identifier 键）。"""
     counts = {"dip_only": 0, "full": 0, "reverse": 0, "normal": 0,
               "none": 0,  # 存疑组：箭头保留、无运动双短线
               "arrows": 0, "dip_texts": 0, "ticks": 0, "seg_missing": 0,
@@ -117,6 +130,13 @@ def draw_fault_measure_points(ax, points, sds_gdf, *, lon_m: float, lat_m: float
     seg_by_srcid = {}
     for _, r in sds_gdf.iterrows():
         fid = r.get("FEATUREID")
+        if fid is None:
+            # GeoSciML Lite 使用 identifier 列（完整 URI），提取 srcid
+            ident = r.get("identifier")
+            if isinstance(ident, dict):
+                ident = ident.get("value", "")
+            if ident:
+                fid = str(ident).rsplit("/", 1)[-1]
         if fid is not None:
             seg_by_srcid[str(fid)] = r.geometry
 
@@ -164,7 +184,7 @@ def draw_fault_measure_points(ax, points, sds_gdf, *, lon_m: float, lat_m: float
         # 智能偏移（margin + 文字盒投影）、随箭头旋转而字体水平
         if p["dip"] is not None and mode != "dip_only":
             rx, ry = dy, -dx  # 顺 dip 右手侧（米制单位向量）
-            txt = str(int(float(p["dip"])))
+            txt = p.get("dip_label") or str(int(float(p["dip"])))
             w_m = max(len(txt), 1) * 180.0    # 3.5pt 数字宽 ≈180m/字
             h_m = 310.0                       # 3.5pt 字高 ≈310m
             margin_m = 100.0
@@ -183,15 +203,10 @@ def draw_fault_measure_points(ax, points, sds_gdf, *, lon_m: float, lat_m: float
                 counts["seg_missing"] += 1
                 continue
             coords_m = [to_m(cx, cy) for cx, cy in seg.coords]
-            # 垂足弧长（米空间最近点参数搜索）
-            best_s, best_d = 0.0, 1e18
-            total_len = _seg_frame_m(coords_m, 0.0)[3]
-            for k in range(101):
-                s_k = total_len * k / 100.0
-                (px, py), _, _, _ = _seg_frame_m(coords_m, s_k)
-                d = math.hypot(px - x0m, py - y0m)
-                if d < best_d:
-                    best_s, best_d = s_k, d
+            # Exact metric projection. The former 101-sample nearest-point search
+            # could shift best_s by hundreds of metres and make the two 700 m
+            # a anchors asymmetric about the actual b foot.
+            best_s = projected_arc_s(coords_m, x0m, y0m)
             _, (tx, ty), (nx, ny), _ = _seg_frame_m(coords_m, best_s)
             dip_left = (dx * nx + dy * ny) > 0
             want_left = dip_left if mode == "normal" else not dip_left

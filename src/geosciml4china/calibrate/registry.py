@@ -14,6 +14,35 @@ import json
 from pathlib import Path
 
 
+def direction_policy(entry: dict) -> str:
+    """Return and validate a sheet's strike-slip direction semantics policy.
+
+    ``none_at_code_level`` is legal only for an explicit strike-slip parent with
+    preserved segment refinements. ``left_right_at_code_level`` requires a
+    specific left- or right-lateral semantic. Unknown or contradictory policies
+    fail closed instead of silently changing code meaning.
+    """
+    entry = entry if isinstance(entry, dict) else {"semantic": entry}
+    raw = str(entry.get("direction_semantics") or "unspecified").strip()
+    semantic = str(entry.get("semantic", entry.get("meaning", ""))).strip()
+    if raw == "unspecified":
+        return "unspecified"
+    if raw == "none_at_code_level":
+        if semantic != "走滑断层":
+            raise ValueError("direction-free parent requires semantic=走滑断层")
+        if entry.get("segment_refinement_policy") != "preserve_directional_evidence":
+            raise ValueError(
+                "direction-free parent requires segment_refinement_policy="
+                "preserve_directional_evidence")
+        return "parent_only"
+    if raw == "left_right_at_code_level":
+        if semantic not in ("左型走滑断层", "右型走滑断层"):
+            raise ValueError(
+                "left_right_at_code_level requires a left- or right-lateral semantic")
+        return "directional"
+    raise ValueError(f"unsupported direction_semantics: {raw!r}")
+
+
 def load_gzeeb_semantics(sheet_root, sheet_key: str):
     """装载图幅 GZEEB/GZELD 码义注册表。
 

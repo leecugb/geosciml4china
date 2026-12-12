@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="122" viewBox="0 0 680 122" role="img" aria-label="表14 脉岩线状符号">
+<title>表14 脉岩线状符号</title>
+<rect width="680" height="122" fill="#ffffff"/>
+<g font-family="system-ui,'Microsoft YaHei','SimHei',sans-serif" stroke-linecap="round" stroke-linejoin="round">
+<text x="24.00" y="26.00" text-anchor="start" font-size="13" fill="#191919" font-weight="600">表14 脉岩：线状脉体符号（黑色勾边、两端尖灭、内部填色）</text><path d="M 60 78 C 140 38, 300 38, 380 72 C 300 92, 140 96, 60 78 Z" fill="#ff9999" stroke="#191919" stroke-width="2.0"/><text x="410.00" y="74.00" text-anchor="start" font-size="12" fill="#191919" font-weight="normal">可区分时代和酸碱性质时：用相应侵入岩颜色</text><text x="410.00" y="94.00" text-anchor="start" font-size="11" fill="#777777" font-weight="normal">（示意填充色，非某一代号的印刷真值）</text>
+<text x="340.0" y="114" text-anchor="middle" font-size="11" fill="#555555">表14 · 印刷页21 · SVG重绘示意</text>
+</g>
+</svg>

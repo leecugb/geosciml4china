@@ -1,0 +1,9 @@
+{
+  "name": "geosciml4china-desktop-assets",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Build-time-only pinned MapLibre asset dependency; runtime is fully local.",
+  "dependencies": {
+    "maplibre-gl": "6.20.0"
+  }
+}

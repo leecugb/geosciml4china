@@ -2,7 +2,7 @@
 """codebook 置信度文件单元测试（2026-10-07 配套裁定）。
 
 CI 契约：合成件（临时 root + 手写标定 CSV/codebook JSON），不依赖
-pymapgis.semantics——只测机械汇总（裁决/置信带计数、覆盖率口径、
+geosciml4china.semantics——只测机械汇总（裁决/置信带计数、覆盖率口径、
 codebook_quality、只读 schema 与 provenance）。
 """
 import json
@@ -178,3 +178,48 @@ def test_measurement_error_terms(cf_root):
     # 合成件无 gzeld_sem → 全中性（无测量）；无冲突册 → 证据冲突 0
     assert f["neutral"] == 3 and f["violation"] == 0
     assert f["evidence_conflict_count"] == 0
+
+
+def test_graphic_evidence_positive_archive(cf_root):
+    """Graphic aggregation is pinned on present evidence, not only absence."""
+    path = cf_root / "_attitude_calibration.csv"
+    df = pd.read_csv(path, dtype=str)
+    df["graphic_status"] = ["resolved", "ambiguous"]
+    df["graphic_source"] = ["subgraph_geometry", "subgraph_geometry"]
+    df["graphic_tension"] = ["图形库 × 码义", ""]
+    df.to_csv(path, index=False, encoding="utf-8-sig")
+    pd.DataFrame([{
+        "idx": 0, "gzbbga": "202001", "host": "D2t",
+        "rule": "图形库语义张力", "reason": "图形×码义",
+    }]).to_csv(cf_root / "_attitude_anomalies.csv", index=False,
+               encoding="utf-8-sig")
+    pd.DataFrame([{
+        "fault_id": "F1", "segs": "0", "issue": "码义继承（图形证据让位）",
+        "evidence": "sha256=abc", "status": "pending_review",
+    }]).to_csv(cf_root / "_gzeeb_conflicts_cfu.csv", index=False,
+               encoding="utf-8-sig")
+
+    conf = build_confidence("cfu")
+    archive = conf["domains"]["attitudes"]["graphic_evidence"]
+    assert archive["status"] == {"resolved": 1, "ambiguous": 1}
+    assert archive["decisive"] == 1
+    assert archive["by_source"] == {"subgraph_geometry": 2}
+    assert archive["tension_rows"] == 1
+    assert archive["register_counts"]["total"] == 1
+    assert conf["conflicts"]["attitudes_graphic_tension"][0]["idx"] == 0
+    faults = conf["domains"]["faults"]["graphic_evidence"]
+    assert faults["register_counts"]["total"] == 1
+
+
+def test_graphic_tension_missing_values_are_not_counted_with_new_string_dtype(cf_root):
+    """pandas 3.x NaN-aware string dtype must not turn blank CSV cells into evidence."""
+    path = cf_root / "_attitude_calibration.csv"
+    df = pd.read_csv(path, dtype=str)
+    df["graphic_status"] = ["resolved", "resolved"]
+    df["graphic_source"] = ["subgraph_geometry", "subgraph_geometry"]
+    df["graphic_tension"] = [pd.NA, ""]
+    df.to_csv(path, index=False, encoding="utf-8-sig")
+
+    conf = build_confidence("cfu")
+    archive = conf["domains"]["attitudes"]["graphic_evidence"]
+    assert archive["tension_rows"] == 0

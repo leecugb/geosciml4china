@@ -76,7 +76,7 @@ def read_aux_pairs() -> tuple[Dict[int, dict], Dict[int, list]]:
     """fault_aux_number_1894_pairs.csv -> (pairs, conflicts)
 
     pairs:     {idx1894: {dip, num_idx}} —— 唯一配对的 b（1:1 合规）。
-    conflicts: {idx1894: [(num_idx, dip), ...]} —— 共享 b（1:1 冲突），
+    conflicts: {idx1894: [(num_idx, dip, dip_hi), ...]} —— 共享 b（1:1 冲突），
                **隔离待裁定**：不入 pairs，倾角通道回落 GZECE（独立于注释
                争议的段编码字段），provenance 标注"配对待裁定"。
                对应 pending_review P-PAIR-* 与 semantics JSON『共享b待裁定』。
@@ -87,7 +87,7 @@ def read_aux_pairs() -> tuple[Dict[int, dict], Dict[int, list]]:
     """
     out: Dict[int, dict] = {}
     raw: Dict[int, list] = {}
-    if not config.AUX_PAIRS_CSV.exists():
+    if not config.AUX_PAIRS_CSV or not config.AUX_PAIRS_CSV.exists():
         return out, {}
     with open(config.AUX_PAIRS_CSV, encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
@@ -95,15 +95,39 @@ def read_aux_pairs() -> tuple[Dict[int, dict], Dict[int, list]]:
             if b_idx is None:
                 continue
             raw.setdefault(b_idx, []).append(
-                {"dip": _float(row.get("dip")), "note_idx": _int(row.get("num_idx"))})
+                {"dip": _float(row.get("dip")), "dip_hi": _float(row.get("dip_hi")),
+                 "dip_raw": row.get("dip_raw") or "",
+                 "dip_kind": row.get("dip_kind") or "",
+                 "note_idx": _int(row.get("num_idx"))})
     assert raw, f"pairs table loaded empty from {config.AUX_PAIRS_CSV} (key wiring drift?)"
     conflicts: Dict[int, list] = {}
     for b_idx, rows in raw.items():
         if len(rows) > 1:
-            conflicts[b_idx] = [(r["note_idx"], r["dip"]) for r in rows]
+            conflicts[b_idx] = [(r["note_idx"], r["dip"], r.get("dip_hi")) for r in rows]
         else:
             out[b_idx] = rows[0]
     return out, conflicts
+
+
+def _aux_triplets_source_path():
+    """Choose the newest auxchain triplet product without mixing epochs.
+
+    The legacy detail table remains a provenance/fallback source.  When the
+    current sheet's auxchain product is newer, its explicit ``form`` column is
+    authoritative; an older auxchain file never displaces a newer detail file.
+    """
+    legacy = Path(config.AUX_TRIPLETS_CSV) if config.AUX_TRIPLETS_CSV else None
+    candidates = [(legacy.stat().st_mtime, 0, legacy)] if legacy is not None and legacy.exists() else []
+    root = Path(getattr(config, "SHEET_ROOT", legacy.parent if legacy is not None else "."))
+    key = getattr(config, "SHEET_KEY", "")
+    current = root / f"_fault_triplets_{key}.csv"
+    if current.exists() and current != legacy and (
+            legacy is None or legacy.parent == root):
+        candidates.append((current.stat().st_mtime, 1, current))
+    if not candidates:
+        return None
+    # Newest wins; the current auxchain product wins an exact timestamp tie.
+    return max(candidates, key=lambda item: (item[0], item[1]))[2]
 
 
 def read_aux_triplets() -> Dict[int, dict]:
@@ -114,10 +138,11 @@ def read_aux_triplets() -> Dict[int, dict]:
     装载期断言：表在而空=接线漂移立即炸（同 pairs 教训）。
     """
     out: Dict[int, dict] = {}
-    if not config.AUX_TRIPLETS_CSV.exists():
+    source_path = _aux_triplets_source_path()
+    if source_path is None or not source_path.exists():
         return out
     _n_rows = 0
-    with open(config.AUX_TRIPLETS_CSV, encoding="utf-8-sig") as f:
+    with open(source_path, encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
         bcol = "a1894" if "a1894" in (reader.fieldnames or []) else "b1851"
         for row in reader:
@@ -138,48 +163,67 @@ def read_aux_triplets() -> Dict[int, dict]:
     # auxchain 合法产出零数据行表——空表≠接线漂移，放行空 dict（下游无
     # 三联体可注记）；表有数据行而装载为空才炸（原教训保留）
     assert out or _n_rows == 0, (
-        f"triplets table loaded empty from {config.AUX_TRIPLETS_CSV} "
+        f"triplets table loaded empty from {source_path} "
         f"({_n_rows} data rows present — wiring drift?)")
     return out
 
 
-def read_fault_conflict_entities() -> set:
-    """编图矛盾登记（段级，2026-10-02 泛化修复——jws 全管线测试暴露）：
-    冲突册 _gzeeb_conflicts_<key>.csv pending 行 -> {(fault_id, seg_idx)}。
-    横幅按冲突段精确挂载（原实体级广播在 F001 型大实体上过度横幅——
-    24 vs 7 实证）；fault_aux_code_semantics.json 作裁定文档层。
-    2026-10-02 活动断层审计 A7 双册消费已撤销（同日全管线测试裁定）：
-    线层通道候选（_fault_contact_activity_conflicts_）系被面元拓扑通道
-    取代的旧判据诊断件——只保留为审查档案，不再横幅产品。
-    """
-    out = set()
+def read_fault_conflict_details() -> dict:
+    """Return active (fault_id, seg) -> {status, issue, evidence} records."""
+    out = {}
     for cand in (getattr(config, "CONFLICTS_CSV", None),):
         if cand is None or not cand.exists():
             continue
         try:
             df = pd.read_csv(cand, dtype=str)
-        except Exception:
-            continue
-        for _, r in df.iterrows():
-            if str(r.get("status") or "") != "pending_review":
+        except Exception as exc:
+            raise ValueError(f"无法读取断层冲突表 {cand}: {exc}") from exc
+        required = {"status", "fault_id", "segs"}
+        missing = sorted(required - set(df.columns))
+        if missing:
+            raise ValueError(f"断层冲突表 {cand} 缺少列：{missing}")
+        for row_index, (_, r) in enumerate(df.iterrows(), start=2):
+            status = str(r.get("status") or "")
+            if status not in ("pending_review", "confirmed_cartographic_contradiction"):
                 continue
             fid = str(r.get("fault_id") or "").strip()
-            # 2026-10-02 活动断层审计：空 fault_id 经 pandas 读回 NaN →
-            # str() 成 "nan"（真值非空）会以 ("nan", seg) 入横幅集合——
-            # 显式过滤
             if fid in ("", "nan", "None"):
                 continue
             import re as _re
-            _segs_raw = str(r.get("segs") or "")
-            _segs_raw = _re.sub(r"[\[\]]", "", _segs_raw)
+            raw_segs = r.get("segs")
+            if pd.isna(raw_segs):
+                continue
+            _segs_raw = _re.sub(r"[\[\]]", "", str(raw_segs))
             for sg in _segs_raw.split(","):
                 sg = sg.strip()
-                if sg and fid:
-                    try:
-                        out.add((fid, int(float(sg))))
-                    except ValueError:
-                        continue
+                if not sg:
+                    continue
+                try:
+                    key = (fid, int(float(sg)))
+                except ValueError as exc:
+                    raise ValueError(
+                        f"断层冲突表 {cand} 第 {row_index} 行含非法段号 {sg!r}"
+                    ) from exc
+                if status == "confirmed_cartographic_contradiction" or key not in out:
+                    out[key] = {"status": status,
+                                "issue": str(r.get("issue") or "").strip(),
+                                "evidence": str(r.get("evidence") or "").strip()}
     return out
+
+
+def read_fault_conflict_statuses() -> dict:
+    """Return active (fault_id, seg) -> conflict status for product banners.
+
+    Pending and explicitly confirmed cartographic contradictions stay visible;
+    resolved historical adjudicated rows remain archive-only.
+    """
+    return {key: detail["status"] for key, detail in
+            read_fault_conflict_details().items()}
+
+
+def read_fault_conflict_entities() -> set:
+    """Active segment-level conflict keys, including confirmed contradictions."""
+    return set(read_fault_conflict_statuses())
 
 
 def read_calibration_report() -> list:
@@ -222,6 +266,9 @@ def read_aux_assoc() -> Dict[int, dict]:
                 "kind": row.get("kind"),
                 "sub_no": _int(row.get("sub_no")),
                 "dip": _float(row.get("dip")),
+                "dip_hi": _float(row.get("dip_hi")),
+                "dip_raw": row.get("dip_raw") or "",
+                "dip_kind": row.get("dip_kind") or "",
                 "seg_idx": _int(row.get("seg_idx")),
                 "dip_az": _float(row.get("dip_az")),
                 "confidence": row.get("confidence"),

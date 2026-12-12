@@ -22,13 +22,6 @@ VIEWS = (
     "waterpoly_view",
 )
 
-EXPECTED_COUNT = {
-    "geologic_unit_view": 713,
-    "contact_view": 1317,
-    "shear_displacement_structure_view": 310,
-    "site_observation_view": 305,
-}
-
 
 def load_lite_features(lite_dir: str | Path, view: str) -> list[dict]:
     """读取 Lite 视图全部 features。"""
@@ -39,7 +32,8 @@ def load_lite_features(lite_dir: str | Path, view: str) -> list[dict]:
         raise FileNotFoundError(p)
     doc = json.loads(p.read_text(encoding="utf-8"))
     feats = doc.get("features") or []
-    assert feats, f"lite view loaded empty: {p}"
+    # Empty FeatureCollection is a valid sheet with no such theme.  The map
+    # builder already skips empty layers; absence is not a loading failure.
     return feats
 
 

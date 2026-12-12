@@ -1,0 +1,34 @@
+{
+  "schema": "geosciml4china/ductile-t-fingerprint/v1",
+  "status": "development_frozen_before_auto_discovery",
+  "source": "K44C002004 user-adjudicated 12 positive groups / 3 negative groups",
+  "development_only_not_independent_validation": true,
+  "group_gates": {
+    "member_count": 3,
+    "allowed_linetypes": [1],
+    "point_count_each": 2,
+    "max_member_length_m": 500.0,
+    "max_length_ratio_max_min": 1.5,
+    "max_parallel_diff_deg": 10.0,
+    "max_pair_line_distance_m": 500.0,
+    "max_host_distance_m": 150.0,
+    "host_angle_median_deg": [20.0, 65.0],
+    "max_host_angle_spread_deg": 15.0
+  },
+  "pair_gates": {
+    "group_count": 2,
+    "disjoint_native_members": true,
+    "same_fault_entity": true,
+    "same_native_linetype": true,
+    "max_group_median_length_ratio": 1.5,
+    "max_group_host_angle_median_diff_deg": 15.0,
+    "selection_rule": "unique_best_coherence_score_per_host; exact ties remain unknown"
+  },
+  "notes": [
+    "45 degrees is the center of a distribution, not a +/-10 degree hard cutoff.",
+    "Native linetype=1 and two vertices describe this registered straight-short-line family; variants need separate evidence.",
+    "Host IDs are resolved to current fault entities through native seg_idx, not unstable F numbers.",
+    "Each host accepts only the unique best coherence-scored pair; a tied optimum remains unknown.",
+    "Thresholds are frozen before automatic discovery; failures preserve their reason codes."
+  ]
+}

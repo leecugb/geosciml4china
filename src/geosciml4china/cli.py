@@ -14,7 +14,7 @@
 
 - ``g4c probe --root P --key K [--register]``   零注入普查；--register 运行时注册
 - ``g4c sheets``                                列出已注册图幅（root 解析后）
-- ``g4c check --sheet K``                       图幅预检（11 文件完整性）
+- ``g4c check --sheet K``                       图幅预检（11项基础契约＋可选扩展层）
 - ``g4c data``                                  列出包数据路径与存在性
 - ``g4c prepare --sheet K``                     接口一（--skip-convert/
                                                 --skip-calibrate-stages）
@@ -24,7 +24,7 @@
                                                 --skip-render/--check-only/
                                                 --accept-portrait/--no-pattern/--dpi N）
 - 标定域（可按域单独执行）：
-    calibrate-gzbd / entities / auxchain / calibrate-gzeeb /
+    calibrate-gzbd / entities / lineaux / ductile-tbt / auxchain / calibrate-gzeeb /
     calibrate-fault-contact-activity / calibrate-attitudes /
     calibrate-fossils / calibrate-folds / calibrate-inferred-faults
     （均 ``--sheet K``；另 report-gaps 输出缺口报告+单要素配图）
@@ -34,8 +34,10 @@
     ``g4c stylegen --sheet K``     面元样式生成（render.stylegen）
     ``g4c stylegen-fault --sheet K``  断层样式生成（render.stylegen_fault）
     ``g4c build --sheet K``        L1 → GeoSciML GML+Lite（convert.build）
-    ``g4c verify --sheet K``       XSD+29 业务断言（convert.verify；
+    ``g4c verify --sheet K``       XSD+30 业务断言（convert.verify；
                                    --write-portrait/--accept-portrait）
+    ``g4c census --sheet K``       图形证据普查（低频编码覆盖率）
+    ``g4c epoch --sheet K``        签发内容哈希纪元（convert.epoch）
     ``g4c render --sheet K``       渲染 + C1-C7 镜像核验（--no-overlay/
                                    --check-only/--full-extent/--no-pattern）
 
@@ -43,6 +45,7 @@
 """
 from __future__ import annotations
 
+import argparse
 import sys
 
 
@@ -67,18 +70,11 @@ def _sheets() -> int:
 
 def _data() -> int:
     from . import data as d
-    for name in ("DZT0179_COLOR_LIBRARY", "DZT0179_PATTERN_REGISTRY",
-                 "CGI_TERMS", "CGI_VOCABS_DIR", "ICS_ERAS"):
-        p = getattr(d, name)
-        print(f"{name:28s} {'OK' if p.exists() else '!!'}  {p}")
-    try:
-        p = d.xsd_root()
-        n = sum(1 for _ in p.rglob("*.xsd"))
-        print(f"{'XSD_ROOT':28s} OK  {p}  ({n} 个 .xsd)")
-    except FileNotFoundError as e:
-        print(f"{'XSD_ROOT':28s} !!  {e}")
-        return 1
-    return 0
+    records = d.validate_required_assets(raise_on_error=False)
+    for record in records:
+        status = "OK" if record["ok"] else "!!"
+        print(f"{record['name']:28s} {status}  {record['path']}  {record['detail']}")
+    return 1 if any(not record["ok"] for record in records) else 0
 
 
 _DELEGATES = {
@@ -87,6 +83,8 @@ _DELEGATES = {
     "convert": ("geosciml4china.pipeline", "convert_main"),
     "calibrate-gzbd": ("geosciml4china.calibrate.gzbd", "main"),
     "entities": ("geosciml4china.calibrate.entities", "main"),
+    "lineaux": ("geosciml4china.calibrate.lineaux", "main"),
+    "ductile-tbt": ("geosciml4china.calibrate.tbt", "main"),
     "auxchain": ("geosciml4china.calibrate.auxchain", "main"),
     "calibrate-gzeeb": ("geosciml4china.calibrate.gzeeb", "main"),
     "calibrate-attitudes": ("geosciml4china.calibrate.attitudes", "main"),
@@ -105,18 +103,31 @@ _DELEGATES = {
     "probe": ("geosciml4china.probe", "main"),
     "codebook": ("geosciml4china.calibrate.codebook", "main"),
     "confidence": ("geosciml4china.calibrate.confidence", "main"),
+    "census": ("geosciml4china.calibrate.census", "main"),
+    "epoch": ("geosciml4china.convert.epoch", "main"),
 }
 
 
-def main() -> int:
-    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+def main(argv: list[str] | None = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if not arguments or arguments[0] in ("-h", "--help"):
         print(__doc__)
         return 0
-    cmd, rest = sys.argv[1], sys.argv[2:]
-    if cmd == "sheets":
-        return _sheets()
-    if cmd == "data":
-        return _data()
+    if arguments[0] == "--version":
+        if len(arguments) != 1:
+            print("g4c --version 不接受额外参数", file=sys.stderr)
+            return 2
+        from ._version import __version__
+        print(__version__)
+        return 0
+    cmd, rest = arguments[0], arguments[1:]
+    if cmd in ("sheets", "data"):
+        parser = argparse.ArgumentParser(prog=f"g4c {cmd}")
+        try:
+            parser.parse_args(rest)
+        except SystemExit as exc:
+            return int(exc.code or 0)
+        return _sheets() if cmd == "sheets" else _data()
     if cmd == "check":
         from . import preflight
         return _delegate(preflight.main, "g4c check", rest)

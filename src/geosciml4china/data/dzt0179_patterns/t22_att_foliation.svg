@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="186" viewBox="0 0 280 186" role="img" aria-label="面理 60：单线＋实心三角">
+<title>面理 60：单线＋实心三角</title>
+<rect width="280" height="186" fill="#ffffff"/>
+<g font-family="system-ui,'Microsoft YaHei','SimHei',sans-serif" stroke-linecap="round" stroke-linejoin="round">
+<text x="16.00" y="24.00" text-anchor="start" font-size="14" fill="#191919" font-weight="600">面理 60：单线＋实心三角</text><text x="16.00" y="42.00" text-anchor="start" font-size="11" fill="#555555" font-weight="normal">原生 1255 · strike_triangle</text><polygon points="122.00,95.86 140.00,59.87 158.00,95.86" fill="#191919" stroke="none"/><path d="M 50.01 95.86 L 230.00 95.86" fill="none" stroke="#191919" stroke-width="2.0"/><text x="140.00" y="164.00" text-anchor="middle" font-size="10.5" fill="#555555" font-weight="normal">顶点 4/2 · 指纹 50091878bff9…</text>
+<text x="140.0" y="178" text-anchor="middle" font-size="11" fill="#555555">表22 · 印刷页25 · 原生几何1:1投影（未旋转）</text>
+</g>
+</svg>

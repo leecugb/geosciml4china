@@ -63,6 +63,7 @@ import pandas as pd
 import pyproj
 
 from ..sheets import get_sheet
+from ..semantics.profile import get_profile
 
 # —— 形状/配对常量（K46C001003 实证标定；舰队校准待办）——
 SHAPE_TURN_DEG = 30.0      # 直线/J 钩 转折分界
@@ -78,6 +79,27 @@ SLIP_DIST_MAX_M = 500.0    # 宿主归因距离闸
 SIDE_NOISE_M = 20.0        # 侧别噪声（贴线不可判）
 _CATEGORIES = {"断层性质"}  # 类目词过滤（舰队变体词扩展待办）
 _BLUE_LO, _BLUE_HI = 70.0, 110.0   # ⊥域（产状蓝族）
+
+
+def line_aux_categories(overrides=None) -> set[str]:
+    """Return declared line-layer categories, defaulting to the legacy contract.
+
+    Sheet profiles may declare ``categories`` or ``category_aliases``.  A blank
+    declaration fails closed rather than silently disabling the 098 parser.
+    This is a category-routing rule only, not a global native-code semantic.
+    """
+    overrides = overrides or {}
+    values = overrides.get("categories", overrides.get("category_aliases"))
+    if values is None:
+        return set(_CATEGORIES)
+    if isinstance(values, str):
+        values = [values]
+    if not isinstance(values, (list, tuple, set, frozenset)):
+        raise ValueError("line auxiliary categories must be a string or string array")
+    cleaned = {str(value).strip() for value in values if str(value).strip()}
+    if not cleaned:
+        raise ValueError("line auxiliary categories must not be empty")
+    return cleaned
 
 
 def _az(dx, dy):
@@ -191,6 +213,9 @@ def calibrate_lineaux(sheet_key: str, out_dir=None) -> dict:
             except Exception:
                 _SHAPE_OV = {}
             break
+    _categories = line_aux_categories(_SHAPE_OV)
+    if _categories != _CATEGORIES:
+        print(f"幅级098类别声明: {sorted(_categories)}")
     _slip_turn = float(_SHAPE_OV.get("slip_turn_deg", SLIP_TURN_DEG))
     # a 对要素杆长上限（2026-10-16 #260/000261 用户裁定"明显太长不能作 a
     # 要素"机制化）：默认 None 不设限；注册值生效——J44 实证成功 a 件
@@ -203,8 +228,19 @@ def calibrate_lineaux(sheet_key: str, out_dir=None) -> dict:
 
     fp = root / "geojson" / "L0" / "LDZOFBB098.WL.geojson"
     if not fp.exists():
-        print(f"无 LDZOFBB098.WL 层——线层解析跳过（{sheet_key}）")
-        return {"pairs": 0, "slip": 0, "note": "no_layer"}
+        # 可选层缺席是合法形态，但上一轮派生CSV不得越纪元残留并被
+        # entities/gzeeb/build继续消费。只删除本模块拥有的派生产物，原生不动。
+        stale = []
+        for name in (f"_line_aux_synth_{sheet_key}.csv",
+                     f"_line_aux_slip_{sheet_key}.csv"):
+            p = outdir / name
+            if p.exists():
+                p.unlink()
+                stale.append(name)
+        print(f"无 LDZOFBB098.WL 层——线层解析跳过（{sheet_key}）"
+              + (f"；清除陈旧派生: {', '.join(stale)}" if stale else ""))
+        return {"pairs": 0, "slip": 0, "note": "no_layer",
+                "stale_outputs_removed": stale}
 
     feats = json.load(open(fp, encoding="utf-8"))["features"]
     wl3p = root / "geojson" / "L0" / "LDZOFBA003.WL.geojson"
@@ -222,10 +258,11 @@ def calibrate_lineaux(sheet_key: str, out_dir=None) -> dict:
             faults = [[tf(x, y) for x, y in part]
                       for f in wl3 for part in _coords_of(f["geometry"])
                       if len(part) >= 2]
-    ent_p = root / f"fault_entities_{sheet_key}.csv"
-    seg2fid = ({int(r.seg_idx): r.fault_id
-                for _, r in pd.read_csv(ent_p).iterrows()}
-               if ent_p.exists() else {})
+    ent_p = sh.root / (get_profile(sheet_key).entities_csv or "fault_entities.csv")
+    if not ent_p.is_file():
+        raise FileNotFoundError(f"lineaux requires profile entity table: {ent_p}")
+    seg2fid = {int(r.seg_idx): str(r.fault_id)
+               for _, r in pd.read_csv(ent_p).iterrows()}
 
     def nearest_fault(pt):
         """最近断层段：返回 (距离, 段idx, 定向走向S, 垂足)。"""
@@ -274,7 +311,7 @@ def calibrate_lineaux(sheet_key: str, out_dir=None) -> dict:
 
     lines = []
     for f in feats:
-        if f["properties"].get("CHFCCD") not in _CATEGORIES:
+        if f["properties"].get("CHFCCD") not in _categories:
             continue
         e = fam_entry(f)
         if e is not None:
@@ -479,7 +516,9 @@ def calibrate_lineaux(sheet_key: str, out_dir=None) -> dict:
         sigma = side_of(mid, S, foot)
         m_along = 1 if math.cos(math.radians(shaft_a0 - S)) > 0 else -1
         sense = "左行" if m_along == -sigma else "右行"
-        fid = seg2fid.get(seg, "?")
+        if seg not in seg2fid or not str(seg2fid[seg]).strip():
+            raise ValueError(f"lineaux slip host missing seg={seg} in {ent_p}")
+        fid = str(seg2fid[seg])
         return {"hook_id": tag, "fault": fid, "seg": seg,
                 "strike_S": round(S, 1), "side": sigma,
                 "shaft_a0": round(shaft_a0, 1),

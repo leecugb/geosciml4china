@@ -9,8 +9,8 @@ from typing import Any, Dict, Optional
 from . import config, vocab
 
 # 段级标定语义 → CGI faulttype 词（词表语义恒定，图幅无关——CGI 词表
-# 标准映射；2026-10-04 用户裁定「类别编码值拥有最高优先级」全继承后
-# structural_type≡码义——faultType 规范性槽直接消费段级标定语义，
+# 标准映射；faultType 规范性槽直接消费冻结的段级 structural_type，
+# 名称完整性质语义优先于派生码义（2026-11-24）。
 # 码查表路径仅保留给图幅级映射文件（ Kurgan/英吉沙正典的 pending/decided
 # 裁定）；CGI faulttype 无活动/边界/泛称/复活专词——归 fault，语义
 # 由 structural_type 槽与 description 承载）
@@ -22,6 +22,8 @@ _SEMANTIC_FAULTTYPE = {
     "正断层": "normal_fault",
     "右型走滑断层": "dextral_strike_slip_fault",
     "左型走滑断层": "sinistral_strike_slip_fault",
+    "推测右型走滑断层": "dextral_strike_slip_fault",
+    "推测左型走滑断层": "sinistral_strike_slip_fault",
     "走滑断层": "strike_slip_fault",
     "复合断层": "oblique_slip_fault",  # 双分量倾滑×走滑（gzeeb EXPECT 预注）
 }
@@ -45,6 +47,8 @@ def sheet_mapping_exists() -> bool:
 # 「先验建议→」建议型标签剥后缀取基签映射）
 _SEMANTIC_CONTACTTYPE = {
     "整合接触": "conformable_contact",
+    "推测界线": "contact",
+    "侵入接触": "igneous_intrusive_contact",
     "实测地质界线": "depositional_contact",
     "第四系界线": "depositional_contact",
     "角度不整合": "angular_unconformable_contact",
@@ -55,6 +59,23 @@ _SEMANTIC_CONTACTTYPE = {
     "不整合或平行不整合": "unconformable_contact",
     "岩性过渡渐变界线": "igneous_phase_contact",
     "脉动接触界线": "igneous_phase_contact",
+    # 2026-11 审计 F6 修复：岩相接触=两侧同单元/同组段间的段级挣得语义
+    # （build.py 岩相接触豁免段）——收词后豁免段的段级语义真正驱动
+    # contactType，不再落空回退码查表（43 码级=岩性过渡渐变界线同词）
+    "岩相接触": "igneous_phase_contact",
+}
+
+# Graphic-derived semantic labels must map directly to CGI even when the
+# original GZBBGA code is undocumented.  Keeping this semantic layer separate
+# from per-sheet code tables prevents the original code fallback from erasing a
+# decisive Subgraph observation.
+_SEMANTIC_FOLIATION = {
+    "地层产状": {"term": "bedding_fabric", "status": "decided"},
+    "倒转层理": {"term": "bedding_fabric", "polarity": "overturned",
+                "status": "decided"},
+    "片理产状": {"term": "schistosity", "status": "decided"},
+    "面理产状": {"term": "foliation", "status": "decided"},
+    "片麻理产状": {"term": "gneissic_layering", "status": "decided"},
 }
 
 
@@ -193,6 +214,16 @@ def _validate(m: dict) -> None:
         vocab.cgi_term("eventprocess", term)
     for term in m["unit_type"].values():
         vocab.cgi_term("geologicunittype", term)
+    # 硬编码语义→CGI 直映射表同闸（2026-11 审计 F5/F12 + verify M1：
+    # 三张 _SEMANTIC_* 表原先绕过装载期校验，未来错词要到 emit 期才
+    # KeyError——并入装载期校验，保持「die at load, not at XSD time」契约）
+    for term in _SEMANTIC_FAULTTYPE.values():
+        vocab.cgi_term("faulttype", term)
+    for term in _SEMANTIC_CONTACTTYPE.values():
+        vocab.cgi_term("contacttype", term)
+    for row in _SEMANTIC_FOLIATION.values():
+        if row.get("status") == "decided" and row.get("term"):
+            vocab.foliation_uri(row["term"])
 
 
 def gzbd_row(code: str) -> Dict[str, Any]:
@@ -208,7 +239,33 @@ def evidence_observation(evidence_class: str) -> Optional[str]:
 
 
 def foliation_row(key: str) -> Dict[str, Any]:
+    # 包级语义标签默认有意先于图幅词表文件（2026-11 审计 F5 处置：五个
+    # 图形直判标签是码无关的语义层——图幅码表（gzbbga_foliation）只管
+    # 码→词，不得把 decisive Subgraph 观测回落到原码查表；该优先序为
+    # 既定设计，词项正确性由 _validate 装载期同闸保证）
+    if key in _SEMANTIC_FOLIATION:
+        return dict(_SEMANTIC_FOLIATION[key])
     return load()["gzbbga_foliation"].get(key, {"term": None, "status": "pending"})
+
+
+def fold_profile_by_semantic(semantic: str) -> Optional[str]:
+    """Map a codebook GZCE semantic to the controlled fold-profile URI."""
+    text = str(semantic or "").strip()
+    if not text:
+        return None
+    table = load()["gzce_foldprofile"]
+    default_labels = {"anticline": "背斜", "syncline": "向斜"}
+    for code, row in table.items():
+        if str(code).startswith("_"):
+            continue
+        term = row.get("term") or ""
+        label = row.get("label") or default_labels.get(term, "")
+        if text == label and term in ("anticline", "syncline"):
+            return table["_uri_base"] + term
+    # Explicit generic labels are also valid for a direct user_semantic edit.
+    term = {"背斜": "anticline", "复背斜": "anticline",
+            "向斜": "syncline", "复向斜": "syncline"}.get(text)
+    return table["_uri_base"] + term if term else None
 
 
 def fold_profile(code: str) -> Optional[str]:

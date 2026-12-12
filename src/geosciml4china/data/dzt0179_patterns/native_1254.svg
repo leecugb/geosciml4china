@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="250" viewBox="0 0 360 250" role="img" aria-label="原生1254几何投影">
+<title>原生1254几何投影</title>
+<rect width="360" height="250" fill="#ffffff"/>
+<g font-family="system-ui,'Microsoft YaHei','SimHei',sans-serif" stroke-linecap="round" stroke-linejoin="round">
+<text x="16.00" y="24.00" text-anchor="start" font-size="14" fill="#191919" font-weight="600">原生 1254 · 裂隙产状</text><text x="16.00" y="42.00" text-anchor="start" font-size="11" fill="#555555" font-weight="normal">form=strike_double_tick</text><path d="M 55.01 143.00 L 305.00 143.00" fill="none" stroke="#191919" stroke-width="2.4"/><circle cx="55.01" cy="143.00" r="2.2" fill="#257de0"/><circle cx="305.00" cy="143.00" r="2.2" fill="#257de0"/><path d="M 155.01 93.00 L 155.01 143.00" fill="none" stroke="#191919" stroke-width="2.4"/><circle cx="155.01" cy="93.00" r="2.2" fill="#257de0"/><circle cx="155.01" cy="143.00" r="2.2" fill="#257de0"/><path d="M 205.00 143.00 L 205.00 93.00" fill="none" stroke="#191919" stroke-width="2.4"/><circle cx="205.00" cy="143.00" r="2.2" fill="#257de0"/><circle cx="205.00" cy="93.00" r="2.2" fill="#257de0"/><text x="180.00" y="224.00" text-anchor="middle" font-size="10.5" fill="#555555" font-weight="normal">指纹 f2cf89130671673f…（圆点为原生顶点）</text>
+<text x="180.0" y="242" text-anchor="middle" font-size="11" fill="#555555">原生SLIB Subgraph.lib:1254 · 1:1等比投影（Y翻转）</text>
+</g>
+</svg>

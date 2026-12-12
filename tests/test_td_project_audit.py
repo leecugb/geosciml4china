@@ -6,7 +6,7 @@
 目录 → 临时注册 td 图幅 → 全管线 --check-only → verify 29/29 + 关键泛化
 不变量断言（空码面元剔除/零长度界线剔除/语义三轴分布）。
 
-环境契约：pymapgis.semantics 在场才运行（本地完整栈）；CI（PyPI 极简
+环境契约：geosciml4china.semantics 在场才运行（本地完整栈）；CI（PyPI 极简
 pymapgis）整模块跳过。运行时长约 15 秒（小图幅端到端）。
 """
 from pathlib import Path
@@ -16,7 +16,14 @@ import pytest
 
 ROOT_BUNDLED = Path(__file__).resolve().parents[1] / "data" / "testdata_mapgis"
 
-_prof = pytest.importorskip("pymapgis.semantics.profile")
+if not ROOT_BUNDLED.is_dir():
+    pytest.skip(
+        "Bundled 11-layer testdata is not materialized in this checkout; "
+        "restore data/testdata_mapgis to enable the end-to-end audit",
+        allow_module_level=True,
+    )
+
+_prof = pytest.importorskip("geosciml4china.semantics.profile")
 
 
 @pytest.fixture(scope="module")
@@ -30,7 +37,7 @@ def td_project(tmp_path_factory):
     import shutil
     from geosciml4china.sheets import register_sheet, Sheet
     from geosciml4china import pipeline
-    from pymapgis.semantics.profile import PROFILES, SheetProfile
+    from geosciml4china.semantics.profile import PROFILES, SheetProfile
     key = "tdc"
     PROFILES[key] = SheetProfile(
         sheet=key, sheet_title="testdata bundled end-to-end test",
@@ -198,67 +205,67 @@ def test_incremental_skip_second_run(td_project, capsys):
 
 
 def test_codebook_is_conversion_basis(td_project):
-    """codebook 裁定（2026-10-06）：校准产出 codebook_<key>.json；
-    用户可改 JSON；后续 GeoSciML 转换建立在 codebook 上——编辑
-    user_semantic 后仅重跑 build（不重跑校准），GML 语义随编辑变化；
-    还原编辑后 GML 复原。"""
+    """最终 codebook 的哈希链接投影是转换语义载体；合法用户编辑直达产品。
+
+    GZBD/GZEEB 的早先码级人工只作 validation，不能回填段级 unknown；本测试
+    选择 GZBBGA 非逐要素人工记录，验证其 codebook user_semantic 在接口二生效。
+    """
     import json
     import sys
-    from lxml import etree
-    from geosciml4china.calibrate.codebook import (build_codebook,
-                                                   codebook_path,
-                                                   semantic_of)
+    from collections import Counter
+    from geosciml4china.calibrate.codebook import codebook_path
     from geosciml4china.convert import build as _build
 
     cbp = codebook_path(td_project, "tdc")
     assert cbp.exists(), "管线未产出 codebook"
     cb = json.loads(cbp.read_text(encoding="utf-8"))
     assert cb["codebook"] == "geosciml4china/codebook/v1"
+    products = cb.get("decision_products") or {}
+    assert products, "DecisionStore 在场时最终 codebook 必须携带逐要素转换投影"
 
-    # 选一个 td 在场码：其段当前语义与 codebook 一致（未编辑时字节稳定）
-    fam = cb["codes"]["GZEEB"]
-    code = sorted(fam, key=lambda c: -fam[c].get("segs", 0))[0]
-    sem0 = semantic_of(cb, "GZEEB", code)
-    assert sem0, "codebook 语义缺席"
+    candidates = []
+    for code, entry in (cb["codes"].get("GZBBGA") or {}).items():
+        if entry.get("source") == "registry":
+            continue
+        matched = [value for value in (products.get("GZBBGA") or {}).values()
+                   if value.get("native_code") == code
+                   and value.get("source") != "human_ruling"]
+        if matched:
+            candidates.append((len(matched), code, matched))
+    assert candidates, "没有可用于用户编辑契约测试的 GZBBGA 投影"
+    count, code, selected = max(candidates, key=lambda item: (item[0], item[1]))
+    target = next(label for label in ("片理产状", "地层产状")
+                  if any(value["semantic"] != label for value in selected))
 
     gml = td_project / "output/geosciml/tdc_geosciml_full.gml"
-    ns = {"gsmlb": "http://www.opengis.net/gsml/4.1/GeoSciML-Basic"}
+    lite = td_project / "output/geosciml/lite/site_observation_view.geojson"
 
-    def fault_types():
-        doc = etree.parse(str(gml))
-        out = {}
-        for s in doc.findall(".//gsmlb:ShearDisplacementStructure", ns):
-            ft = s.find("gsmlb:faultType", ns)
-            href = (ft.get("{http://www.w3.org/1999/xlink}href", "?")
-                    if ft is not None else "nil")
-            out[href] = out.get(href, 0) + 1
-        return out
+    def labels():
+        doc = json.loads(lite.read_text(encoding="utf-8"))
+        return Counter(str((f.get("properties") or {}).get("genericSymbolizer") or "")
+                       for f in doc.get("features") or [])
 
-    ft0 = fault_types()
-
-    # 用户编辑：该码 user_semantic → 逆断层（直达转换层，不重跑校准）
-    cb["codes"]["GZEEB"][code]["user_semantic"] = "逆断层"
-    cbp.write_text(json.dumps(cb, ensure_ascii=False, indent=1),
-                   encoding="utf-8")
+    before_gml = gml.read_bytes()
+    before_labels = labels()
+    cb["codes"]["GZBBGA"][code]["user_semantic"] = target
+    cbp.write_text(json.dumps(cb, ensure_ascii=False, indent=1), encoding="utf-8")
     saved = sys.argv
     sys.argv = ["g4c build", "--sheet", "tdc"]
     try:
         assert _build.main() == 0
     finally:
         sys.argv = saved
-    ft1 = fault_types()
-    rev = "http://resource.geosciml.org/classifier/cgi/faulttype/reverse_fault"
-    assert ft1.get(rev, 0) > ft0.get(rev, 0), \
-        f"编辑 codebook 未改变 faultType（{ft0.get(rev,0)}→{ft1.get(rev,0)}）"
+    after_labels = labels()
+    assert after_labels[target] > before_labels[target]
+    assert gml.read_bytes() != before_gml
 
-    # 还原：清空用户编辑 + 再生成（跨轮保留机制下显式清空）→ 重跑 build
-    cb["codes"]["GZEEB"][code]["user_semantic"] = ""
-    cbp.write_text(json.dumps(cb, ensure_ascii=False, indent=1),
-                   encoding="utf-8")
+    cb["codes"]["GZBBGA"][code]["user_semantic"] = ""
+    cbp.write_text(json.dumps(cb, ensure_ascii=False, indent=1), encoding="utf-8")
     saved = sys.argv
     sys.argv = ["g4c build", "--sheet", "tdc"]
     try:
         assert _build.main() == 0
     finally:
         sys.argv = saved
-    assert fault_types() == ft0, "还原后 GML 语义未复原"
+    assert labels() == before_labels
+    assert gml.read_bytes() == before_gml

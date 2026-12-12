@@ -1,0 +1,15 @@
+geosciml4china
+Copyright 2026 geosciml4china
+
+The original Python source code is distributed under Apache License 2.0.
+
+This product depends on mapgis2shp (import name pymapgis), which remains a
+separate software package with its own license, citation and data terms.
+
+Bundled schemas, vocabularies, standard-derived parameters, regional priors and
+browser assets are listed in THIRD_PARTY_NOTICES.md. Their original copyright,
+attribution and redistribution terms remain applicable; the Apache license on
+the Python source does not replace those terms.
+
+No proprietary JWD/NGAC survey vectors, private expert workbooks or private
+adjudication workspaces are intentionally included in the archival release.

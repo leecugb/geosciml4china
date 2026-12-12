@@ -32,6 +32,45 @@ COMPLEX_MIN_PTS = 20      # 复杂轮廓顶点下限（1630=176）
 COMPLEX_TURN = 150.0      # 复杂轮廓掉头角下限
 
 
+def _strike_arrow_geometry(subs) -> bool:
+    """One long axis plus two short barbs attached to the same endpoint.
+
+    This is rotation invariant and independent of subpath partitioning.  It
+    recognizes the 1851/1282/1705 arrow family without keying on symbol numbers;
+    two-stroke hooks and three detached strokes do not satisfy the topology.
+    """
+    segments = []
+    for sp in subs:
+        pts = sp.get("points") or []
+        if sp.get("closed") or (len(pts) > 2 and pts[0] == pts[-1]):
+            return False
+        for a, b in zip(pts, pts[1:]):
+            length = math.dist(a, b)
+            if length > 1e-9:
+                segments.append((a, b, length))
+    if not segments:
+        return False
+    longest = max(segments, key=lambda item: item[2])[2]
+    # Drop tiny digitization connectors between duplicate representations of
+    # the same vertex (1851 stores a 0.005 mm connector after the long axis).
+    segments = [item for item in segments if item[2] >= 0.02 * longest]
+    if len(segments) != 3:
+        return False
+    main = max(segments, key=lambda item: item[2])
+    barbs = [item for item in segments if item is not main]
+    if any(not (0.1 * main[2] <= item[2] <= 0.8 * main[2]) for item in barbs):
+        return False
+    tolerance = max(1e-6, 0.03 * main[2])
+    for endpoint in (main[0], main[1]):
+        attached = 0
+        for a, b, _length in barbs:
+            if min(math.dist(a, endpoint), math.dist(b, endpoint)) <= tolerance:
+                attached += 1
+        if attached == 2:
+            return True
+    return False
+
+
 def glyph_features(geom: dict) -> dict:
     """symbol_geometries 输出 → 形状特征量（几何坐标系无关）。
 
@@ -50,6 +89,8 @@ def glyph_features(geom: dict) -> dict:
     closed_circ = 0.0
     seen = set()
     dup_pairs = 0
+    straight_strokes = 0
+    curved_strokes = 0
     for sp in subs:
         pts = sp.get("points") or []
         if len(pts) < 2:
@@ -100,12 +141,18 @@ def glyph_features(geom: dict) -> dict:
             continue
         dx = pts[-1][0] - pts[0][0]
         dy = pts[-1][1] - pts[0][1]
+        if len(pts) == 2:
+            straight_strokes += 1
+        else:
+            curved_strokes += 1
         strokes.append(math.degrees(math.atan2(dx, dy)) % 180.0)
     bb = geom.get("bbox") or [0, 0, 0, 0]
     w = bb[2] - bb[0]
     h = bb[3] - bb[1]
     return {
         "n_strokes": len(strokes),
+        "straight_strokes": straight_strokes,
+        "curved_strokes": curved_strokes,
         "azimuths": [round(a, 1) for a in strokes],
         "closed_polys": closed_polys + len(circles),
         "n_circles": len(circles),
@@ -117,7 +164,43 @@ def glyph_features(geom: dict) -> dict:
         "closed_fill": round(closed_fill, 3),
         "closed_circ": round(closed_circ, 1),
         "dup_pairs": dup_pairs,
+        "strike_arrow": _strike_arrow_geometry(subs),
     }
+
+
+def parallel_stroke_base_azimuth(features: dict) -> float | None:
+    """Return the initial axis of two or more parallel straight SLIB strokes.
+
+    Geometry direction and geological role are deliberately separate.  Any
+    number of straight parallel strokes may determine a rotation base, but the
+    result never admits the symbol into a fault-attitude, ductile or hook pool.
+    Non-parallel, curved, closed or mixed geometry fails closed.
+    """
+    count = int(features.get("n_strokes") or 0)
+    if count < 2:
+        return None
+    if int(features.get("straight_strokes", count)) != count:
+        return None
+    if int(features.get("curved_strokes") or 0) != 0:
+        return None
+    if int(features.get("closed_polys") or 0) != 0:
+        return None
+    azimuths = list(features.get("azimuths") or [])
+    if len(azimuths) != count:
+        return None
+    first = float(azimuths[0]) % 180.0
+    for value in azimuths[1:]:
+        delta = abs(first - float(value)) % 180.0
+        if delta > PAR_DEG and 180.0 - delta > PAR_DEG:
+            return None
+    return round(first, 1)
+
+
+def parallel_tick_base_azimuth(features: dict) -> float | None:
+    """Backward-compatible double-tick wrapper for the general stroke rule."""
+    if int(features.get("n_strokes") or 0) != 2:
+        return None
+    return parallel_stroke_base_azimuth(features)
 
 
 def classify_glyph(f: dict) -> str:
@@ -128,6 +211,9 @@ def classify_glyph(f: dict) -> str:
     # 不是走滑钩；多顶点大角度掉头轮廓不构成钩语义，如实归 complex）
     if f["n_points"] >= COMPLEX_MIN_PTS and f["max_turn"] >= COMPLEX_TURN:
         return "complex"
+    # 长走向线+同端双短刺（旋转/子路径划分无关）优先于钩构件与三笔复杂形。
+    if f.get("strike_arrow"):
+        return "strike_dip"
     # 两笔划分支优先（1894/1281 回归保护：⊥/平行判据先于钩构件）
     if f["n_strokes"] == 2:
         a, b = f["azimuths"][0], f["azimuths"][1]
@@ -163,6 +249,28 @@ def classify_glyph(f: dict) -> str:
     return "complex"
 
 
+HOOK_GLYPH_CLASSES = frozenset({"hook_component", "hook_glyph"})
+
+
+def hook_shape_gate(symbol_classes, *, library_available: bool) -> tuple[bool, str]:
+    """Fail-closed admission to the strike-slip-hook semantic pool.
+
+    Every point symbol must be decoded from Subgraph and independently resolve
+    to hook_component/hook_glyph.  Closed triangles (for example 1397), complex
+    or other non-hook shapes, missing libraries and decode failures never enter.
+    Native line-layer hooks are a separate channel and consume actual polyline
+    geometry, not this point-symbol classifier.
+    """
+    if not library_available:
+        return False, "subgraph_library_unavailable"
+    classes = [str(value or "") for value in symbol_classes]
+    if not classes or any(value in ("", "decode_failed") for value in classes):
+        return False, "glyph_decode_unavailable"
+    if any(value not in HOOK_GLYPH_CLASSES for value in classes):
+        return False, "non_hook_glyph"
+    return True, "hook_glyph_confirmed"
+
+
 def load_glyph_classes(lib, codes):
     """批量解码 {符号码(str): class}（解码失败→"empty"并如实保留）。"""
     from pymapgis.slib import symbol_geometries
@@ -174,6 +282,29 @@ def load_glyph_classes(lib, codes):
         except Exception:
             out[str(c)] = "decode_failed"
     return out
+
+
+def canonical_glyph_identity(symbol_no, b_symbol_raw, classes: dict) -> str:
+    """Return the canonical a/b identity status used before attribution.
+
+    Other symbol codes are ``not_applicable`` here: their registered role may be
+    hook, annotation, or an a/b variant and must be handled by its own channel.
+    """
+    code = int(symbol_no)
+    if code == int(b_symbol_raw):
+        expected = "strike_dip"
+    elif code == 1281:
+        expected = "double_tick"
+    else:
+        return "not_applicable"
+    got = classes.get(str(code))
+    if not got:
+        return "not_evaluated"
+    if got == expected:
+        return "consistent"
+    if got == "decode_failed":
+        return "decode_failed"
+    return "mismatch"
 
 
 def audit_registry(lib, registry: dict) -> list:
@@ -201,7 +332,7 @@ def audit_registry(lib, registry: dict) -> list:
         rows.append({
             "symbol_no": c, "registered_class": expect,
             "glyph_class": got,
-            "verdict": ("一致 ✓" if got == expect else
+            "verdict": ("一致" if got == expect else
                         ("解码失败（挂账）" if got == "decode_failed"
                          else "冲突！——glyph≠注册（交人工裁定）")),
         })

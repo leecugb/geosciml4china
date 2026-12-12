@@ -5,9 +5,40 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
+.venv/
+venv/
+env/
 
-# render run artifacts (regenerable)
+# Generated tests and replay products
 tests/results/
-
-# calibration shadow-run artifacts (regenerable)
 *_gzeeb_shadow/
+artifacts/
+adjudications/
+
+# Dependencies and local tooling
+node_modules/
+frontend/node_modules/
+
+# Native survey data and derived workspaces
+*.WT
+*.WL
+*.WP
+*.wt
+*.wl
+*.wp
+data/testdata_mapgis/
+data/jws_*/
+
+# Local credentials and editor state
+.env
+.env.*
+*.token
+*.pem
+*.key
+credentials*.json
+.vscode/
+.idea/
+
+# Publication and archival-author metadata are outside this package
+docs/publication/
+.zenodo.json

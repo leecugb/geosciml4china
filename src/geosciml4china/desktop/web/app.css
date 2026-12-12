@@ -1,0 +1,15 @@
+html, body, #map { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; background: #f4f1ea; }
+#notice {
+  position: absolute; left: 12px; bottom: 12px; max-width: min(680px, 75vw);
+  padding: 7px 10px; border-radius: 4px; color: #263238;
+  background: rgba(255, 255, 255, .94); box-shadow: 0 1px 5px rgba(0,0,0,.18);
+  font-size: 12px; white-space: pre-wrap; pointer-events: none;
+}
+#notice.error { color: #8b1a1a; background: rgba(255, 239, 239, .97); }
+#mode {
+  position: absolute; top: 12px; left: 12px; padding: 7px 11px;
+  background: rgba(38, 50, 56, .9); color: white; border-radius: 4px;
+  font-size: 12px; pointer-events: none;
+}
+.maplibregl-ctrl-scale { background: rgba(255,255,255,.75); }

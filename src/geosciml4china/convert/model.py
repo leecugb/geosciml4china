@@ -105,6 +105,18 @@ class ContactRec:
     observation_label: str = ""
     pending_ref: Optional[str] = None
     ord: int = 0  # 类内序（c.04.3 的 "3"）
+    # 图形证据张力溯源（2026-11 图形集成审计）：decisive 库解码证据与出站
+    # 语义相左时的如实注记（登记不改码）；空串=无张力（正典零行为保持）
+    note: str = ""
+    # L1/标定阶段的原始段级标签，仅作溯源；sem_label 是统一权威梯解析后的
+    # 产品语义。二者不同时必须在 GML/Lite description 中保留差异。
+    calibration_sem_label: Optional[str] = None
+    product_basis: str = ""
+    evidence_status: str = ""
+    codebook_sample_n: int = 0
+    inheritance_conflict: bool = False
+    inheritance_conflict_reason: str = ""
+    decision_hash: str = ""
 
     @property
     def uri(self) -> str:
@@ -131,6 +143,9 @@ class FaultAuxPlane:
     a_label: str = ""               # "a①②"（a 成员语义化编号）
     note_label: str = ""            # "注释①"
     foot: Optional[dict] = None     # 测量点位=b 到所属段的垂足（GeoJSON Point；09-27 用户裁定保留）
+    dip_hi: Optional[float] = None  # 区间上限；dip 为下限，None 表示单值
+    dip_raw: str = ""               # 原生注记全文（如 40～35），不改写源数据
+    dip_kind: str = ""              # single / range / 空
 
 
 # 标本类别词单源（2026-10-02 泛化审计：原 "化石"/"泥火山" 五处散布）
@@ -145,6 +160,9 @@ class FaultRec:
     gzeeb_eff: str
     structural_type: str
     evidence_class: str
+    visual_level: str = ""
+    attribute_level: str = ""
+    level_relation: str = ""
     faulttype_term: str = ""
     faulttype_label: str = ""
     observation_term: str = ""
@@ -155,8 +173,16 @@ class FaultRec:
     attitude_note: str = ""         # 产状点逐平面模式行+争议/矛盾横幅（进 GML/Lite 描述）
     slip_sense: str = ""            # 钩旋向：dextral/sinistral（空间识别，走滑区间段）
     slip_span: str = ""             # 滑移区段跨度注记（垂足区间，2026-10-02）
+    deformation_style: str = ""     # 独立变形方式轴：ductile；不覆盖faultType
+    tbt_ids: str = ""               # t-b-t证据ID；仅供GML/Lite溯源
     planes: List[FaultAuxPlane] = field(default_factory=list)
     geometry: Dict[str, Any] = field(default_factory=dict)
+    product_basis: str = ""
+    evidence_status: str = ""
+    codebook_sample_n: int = 0
+    inheritance_conflict: bool = False
+    inheritance_conflict_reason: str = ""
+    decision_hash: str = ""
 
     @property
     def uri(self) -> str:
@@ -174,22 +200,34 @@ class AttitudeRec:
     sem_type: str
     azimuth: float
     dip: Optional[float]  # None=空倾角（如实缺省，dip 槽不发射）
+    # 区间倾角上限（2026-10-09 新疆115 L45C003004 '2-3' 记法）：非 None 时
+    # emit 走 QuantityRange 双值（dip=下限，dip_hi=上限）；None=单值倾角
+    dip_hi: Optional[float] = None
     foliation_term: Optional[str] = None
     foliation_label: str = ""
     overturned: bool = False
     host_norm: Optional[str] = None
     host_name: Optional[str] = None
     note: str = ""   # B3：违反（待裁定）verdict 声明（如实标记，2026-09-28）
+    visual_family: str = ""
+    visual_status: str = ""
+    visual_semantic: str = ""
+    graphic_ref: str = ""
+    graphic_fingerprint: str = ""
+    graphic_eligibility: str = ""
+    structure_kind: str = "foliation"  # foliation=planar; lineation=linear attitude
     ord: int = 0     # 宿主内序（fol.{host}.{ord}，语义 id 裁定 2026-10-02）
     geometry: Dict[str, Any] = field(default_factory=dict)
 
     @property
     def uri(self) -> str:
-        return f"{config_base()}foliation/{quote(self.host_norm or self.gzbbga, safe='')}.{self.ord}"
+        kind = "lineation" if self.structure_kind == "lineation" else "foliation"
+        return f"{config_base()}{kind}/{quote(self.host_norm or self.gzbbga, safe='')}.{self.ord}"
 
     @property
     def gml_id(self) -> str:
-        return f"fol.{_safe_ncname(self.host_norm or self.gzbbga)}.{self.ord}"
+        prefix = "lin" if self.structure_kind == "lineation" else "fol"
+        return f"{prefix}.{_safe_ncname(self.host_norm or self.gzbbga)}.{self.ord}"
 
 
 @dataclass
@@ -199,6 +237,8 @@ class FoldRec:
     gzce: str
     profile_term: str  # anticline / syncline
     geometry: Dict[str, Any] = field(default_factory=dict)
+    semantic: str = ""  # codebook GZCE geological semantic
+    profile_uri: Optional[str] = None
 
     @property
     def uri(self) -> str:

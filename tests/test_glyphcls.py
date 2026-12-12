@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """glyphcls 单元测试：规则分类器 + 注册对账（合成几何 + K46 实证三码）。"""
 from geosciml4china.calibrate.glyphcls import (audit_registry,
+                                               canonical_glyph_identity,
                                                classify_glyph, glyph_features)
 
 
@@ -167,3 +168,82 @@ def test_hook_component_not_capturing_1894():
     g = _geom([([[0.0, -0.5], [0.0, 0.5]], False),
                ([[-0.25, 0.12], [0.05, 0.2], [0.25, 0.12]], False)])
     assert classify_glyph(glyph_features(g)) == "strike_dip"
+
+
+def test_split_strike_arrow_with_digitization_connector_is_strike_dip():
+    """1851 型：主轴与双短刺跨子路径，微小连接段不得误判为钩。"""
+    g = _geom([
+        ([[-0.002, -0.495], [-0.171, -0.170]], False),
+        ([[-0.002, 0.499], [-0.002, -0.490], [-0.002, -0.490],
+          [-0.002, -0.495], [0.167, -0.170]], False),
+    ])
+    features = glyph_features(g)
+    assert features["strike_arrow"]
+    assert classify_glyph(features) == "strike_dip"
+
+
+def test_three_detached_strokes_are_not_strike_arrow():
+    g = _geom([([[0.0, -0.5], [0.0, 0.5]], False),
+               ([[-0.25, 0.0], [0.25, 0.0]], False),
+               ([[-0.3, -0.3], [0.3, 0.3]], False)])
+    assert not glyph_features(g)["strike_arrow"]
+    assert classify_glyph(glyph_features(g)) == "complex"
+
+
+def test_canonical_identity_precedes_attribution():
+    classes = {"1894": "strike_dip", "1281": "double_tick"}
+    assert canonical_glyph_identity(1894, 1894, classes) == "consistent"
+    assert canonical_glyph_identity(1281, 1894, classes) == "consistent"
+    assert canonical_glyph_identity(1894, 1894, {"1894": "complex"}) == "mismatch"
+    assert canonical_glyph_identity(1281, 1894, {"1281": "decode_failed"}) == "decode_failed"
+    assert canonical_glyph_identity(1281, 1894, {}) == "not_evaluated"
+    assert canonical_glyph_identity(238, 1894, classes) == "not_applicable"
+
+
+def test_bundled_canonical_glyphs_support_identity_gate():
+    try:
+        from pymapgis.slib import SubgraphLib
+        from pymapgis.testing import slib_path
+        from geosciml4china.calibrate.glyphcls import load_glyph_classes
+        lib = SubgraphLib(str(slib_path("Subgraph.lib")))
+    except (ImportError, FileNotFoundError):
+        import pytest
+        pytest.skip("bundled Subgraph.lib unavailable")
+    classes = load_glyph_classes(lib, ["1894", "1281"])
+    assert classes == {"1894": "strike_dip", "1281": "double_tick"}
+
+
+def test_bundled_arrow_variants_share_geometric_identity_not_code_exemption():
+    try:
+        from pymapgis.slib import SubgraphLib
+        from pymapgis.testing import slib_path
+        from geosciml4china.calibrate.glyphcls import load_glyph_classes
+        lib = SubgraphLib(str(slib_path("Subgraph.lib")))
+    except (ImportError, FileNotFoundError):
+        import pytest
+        pytest.skip("bundled Subgraph.lib unavailable")
+    classes = load_glyph_classes(lib, ["1894", "1241", "182", "1851", "1282", "1705"])
+    assert set(classes.values()) == {"strike_dip"}
+
+
+def test_hook_main_axes_support_ccw_base_90():
+    try:
+        from pymapgis.slib import SubgraphLib, symbol_geometries
+        from pymapgis.testing import slib_path
+        lib = SubgraphLib(str(slib_path("Subgraph.lib")))
+    except (ImportError, FileNotFoundError):
+        import pytest
+        pytest.skip("bundled Subgraph.lib unavailable")
+    import math
+    for code in (238, 239):
+        subpaths = symbol_geometries(lib, code)["subpaths"]
+        def length(sp):
+            pts = sp["points"]
+            return sum(math.hypot(pts[i + 1][0] - pts[i][0],
+                                  pts[i + 1][1] - pts[i][1])
+                       for i in range(len(pts) - 1))
+        main = max(subpaths, key=length)
+        first, last = main["points"][0], main["points"][-1]
+        az = math.degrees(math.atan2(last[0] - first[0],
+                                    last[1] - first[1])) % 360.0
+        assert abs(az - 90.0) < 0.1

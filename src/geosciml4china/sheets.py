@@ -13,8 +13,8 @@
 解析优先级（高→低）：
 
 1. 环境变量 ``G4C_ROOT_<KEY>``（仅覆盖 root）；
-2. 用户配置 ``./geosciml4china.toml`` → ``~/.geosciml4china.toml``
-   （``[sheets.<key>]`` 任意 Sheet 字段可覆盖）；
+2. 用户配置 ``~/.geosciml4china.toml`` → ``./geosciml4china.toml``
+   （后者优先；``[sheets.<key>]`` 任意 Sheet 字段可覆盖）；
 3. 包内注册的开发图幅默认（kurgan/yingjisha，本机路径，可被 1/2 覆盖）。
 
 路径字段分两类：**规则名**按约定候选清单自动发现（存在即取）；
@@ -39,8 +39,8 @@ from typing import Optional
 
 # --- 用户配置文件 ------------------------------------------------------------
 _USER_CONFIG_CANDIDATES = (
-    Path.cwd() / "geosciml4china.toml",
     Path.home() / ".geosciml4china.toml",
+    Path.cwd() / "geosciml4china.toml",
 )
 
 
@@ -62,8 +62,13 @@ class Sheet:
     calibration_csv: Optional[str] = None
     # --- 命名空间 ---
     base_uri: str = ""              # 空 → f"{NAMESPACE_PLACEHOLDER}/{code}/"
+    # 渲染目标 CRS 提示（默认 None=保持 Lite 坐标，不静默换带/换投影）；
+    # 正式出图比例尺不属于注册表，必须由调用方显式确认。
+    render_target_crs: Optional[str] = None
 
     # ---------- 恒量（图幅无关） ----------
+    # 源图编稿比例尺：仅供 GML resolutionRepresentativeFraction 与溯源，
+    # 不得自动用作实际出图比例尺。
     SCALE_DENOMINATOR: int = 250000
 
     # ---------- 约定派生路径（规则名，自动发现） ----------
@@ -102,6 +107,10 @@ class Sheet:
     @property
     def fault_styles_generated(self) -> Path:
         return self.out_dir / f"{self.key}_fault_styles_generated.json"
+
+    @property
+    def epoch_manifest(self) -> Path:
+        return self.out_dir / f"{self.key}_epoch_manifest.json"
 
     @property
     def render_out(self) -> Path:
@@ -189,11 +198,11 @@ def _register_defaults() -> None:
     _REGISTRY.setdefault("kurgan", Sheet(
         key="kurgan", code="J43C001002",
         title="库尔干幅(J43C001002)1:250000建造构造图",
-        root=Path(r"D:\JWD"),
+        root=Path.cwd() / ".geosciml4china" / "kurgan",
         expected_units=57,
         expected_polygon_dist={"LDZOFBB001.WP": 608, "LDZOFBB002.WP": 10,
                                "LDZOFBB003.WP": 46, "LDZOFBB004.WP": 49},
-        lite_expect_counts=(713, 1316, 310, 305),
+        lite_expect_counts=(713, 1316, 310, 305),  # 2026-11-19 严格重叠判据后
         aux_pairs_csv="fault_aux_number_1894_pairs.csv",
         aux_assoc_csv="fault_aux_point_association.csv",
         aux_triplets_csv="_fault_triplets_detail.csv",
@@ -202,7 +211,7 @@ def _register_defaults() -> None:
     _REGISTRY.setdefault("yingjisha", Sheet(
         key="yingjisha", code="J43C002003",
         title="英吉沙幅(J43C002003)1:250000建造构造图",
-        root=Path(r"D:\J43C002003新疆英吉沙县\J43C002003\MAPGIS\JWD"),
+        root=Path.cwd() / ".geosciml4china" / "yingjisha",
         expected_units=95,
         expected_polygon_dist={"LDZOFBB001.WP": 524, "LDZOFBB002.WP": 1,
                                "LDZOFBB003.WP": 192, "LDZOFBB004.WP": 91},
@@ -218,7 +227,7 @@ def _register_defaults() -> None:
     _REGISTRY.setdefault("aoyiyayilake", Sheet(
         key="aoyiyayilake", code="J45C004001",
         title="奥依亚依拉克幅(J45C004001)1:250000建造构造图",
-        root=Path(r"D:\J45C004001新疆奥依亚依拉克\J45C004001\MAPGIS\JWD"),
+        root=Path.cwd() / ".geosciml4china" / "aoyiyayilake",
         expected_units=58,  # 2026-09-29 build 实测核定（60 原码 norm 归一后 58）
         expected_polygon_dist={"LDZOFBB001.WP": 417, "LDZOFBB003.WP": 110,
                                "LDZOFBB004.WP": 16},
@@ -234,7 +243,7 @@ def _register_defaults() -> None:
     _REGISTRY.setdefault("bashkurgan", Sheet(
         key="bashkurgan", code="J46C001001",
         title="巴什库尔干幅(J46C001001)1:250000建造构造图",
-        root=Path(r"D:\ts\JWD"),
+        root=Path.cwd() / ".geosciml4china" / "bashkurgan",
         expected_units=40,           # 2026-09-29 build 实测核定
         expected_polygon_dist={"LDZOFBB001.WP": 72, "LDZOFBB003.WP": 151,
                                "LDZOFBB004.WP": 180},
@@ -246,20 +255,44 @@ def _register_defaults() -> None:
     ))
 
 
+def _read_user_toml(cfg: Path) -> dict:
+    if tomllib is None:
+        raise RuntimeError(
+            f"TOML 配置 {cfg} 需要解析器：Python 3.10 请安装 tomli，"
+            "Python 3.11+ 使用标准库 tomllib"
+        )
+    try:
+        text = cfg.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"无法读取 TOML 配置 {cfg}: {exc}") from exc
+    try:
+        doc = tomllib.loads(text)
+    except Exception as exc:
+        raise ValueError(f"TOML 配置解析失败 {cfg}: {exc}") from exc
+    if not isinstance(doc, dict):
+        raise ValueError(f"TOML 配置根节点必须是表：{cfg}")
+    return doc
+
+
+def _config_root(cfg: Path, value) -> Path:
+    root = Path(value).expanduser()
+    return root if root.is_absolute() else (cfg.parent / root).resolve()
+
+
 def _apply_user_config(sh: Sheet) -> Sheet:
     """用户 TOML 覆盖（[sheets.<key>] 字段级）。"""
     for cfg in _USER_CONFIG_CANDIDATES:
         if not cfg.exists():
             continue
-        try:
-            doc = tomllib.loads(cfg.read_text(encoding="utf-8"))
-        except Exception:
-            continue
+        doc = _read_user_toml(cfg)
         ent = (doc.get("sheets") or {}).get(sh.key) or {}
+        if not isinstance(ent, dict):
+            raise ValueError(f"TOML 图幅条目必须是表：{cfg} [sheets.{sh.key}]")
         if not ent:
             continue
+        ent = dict(ent)
         if "root" in ent:
-            ent["root"] = Path(ent["root"])
+            ent["root"] = _config_root(cfg, ent["root"])
         if ent.get("lite_expect_counts"):
             ent["lite_expect_counts"] = tuple(ent["lite_expect_counts"])
         sh = replace(sh, **{k: v for k, v in ent.items() if hasattr(sh, k)})
@@ -292,20 +325,19 @@ def _toml_defined_sheets() -> dict:
     for cfg in _USER_CONFIG_CANDIDATES:
         if not cfg.exists():
             continue
-        try:
-            doc = tomllib.loads(cfg.read_text(encoding="utf-8"))
-        except Exception:
-            continue
+        doc = _read_user_toml(cfg)
         for key, ent in (doc.get("sheets") or {}).items():
-            if key in _REGISTRY or key in out:
-                continue  # 内置注册优先；多配置文件首个优先
+            if key in _REGISTRY:
+                continue  # 内置注册优先；新增幅由后读取的项目配置覆盖
+            if not isinstance(ent, dict):
+                raise ValueError(f"TOML 图幅条目必须是表：{cfg} [sheets.{key}]")
             try:
-                root = Path(ent["root"])
+                root = _config_root(cfg, ent["root"])
                 code = str(ent.get("code") or "")
-            except (KeyError, TypeError):
-                continue
+            except (KeyError, TypeError) as exc:
+                raise ValueError(f"TOML 图幅缺少有效 root：{cfg} [sheets.{key}]") from exc
             if not code:
-                continue
+                raise ValueError(f"TOML 图幅缺少 code：{cfg} [sheets.{key}]")
             out[key] = Sheet(
                 key=key, code=code,
                 title=str(ent.get("title") or code),
@@ -318,7 +350,8 @@ def _toml_defined_sheets() -> dict:
                 aux_assoc_csv=ent.get("aux_assoc_csv"),
                 aux_triplets_csv=ent.get("aux_triplets_csv"),
                 calibration_csv=ent.get("calibration_csv"),
-                base_uri=str(ent.get("base_uri") or ""))
+                base_uri=str(ent.get("base_uri") or ""),
+                render_target_crs=ent.get("render_target_crs"))
     return out
 
 

@@ -46,6 +46,8 @@ GEOLOGIC_EVENT = [
 CONTACT = GEOLOGIC_FEATURE + ["contactType", "stContactDescription"]
 FOLD = GEOLOGIC_FEATURE + ["profileType", "stFoldDescription"]
 FOLIATION = GEOLOGIC_FEATURE + ["foliationType", "stFoliationDescription"]
+LINEATION = GEOLOGIC_FEATURE + [
+    "lineationType", "definingElement", "intensity", "mineralElement", "orientation"]
 SDS = GEOLOGIC_FEATURE + ["faultType", "stStructureDescription"]
 
 PLANAR_ORIENTATION = [

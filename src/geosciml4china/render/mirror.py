@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections import Counter
 from pathlib import Path
+import re
 
 import geopandas as gpd
 
@@ -25,6 +26,8 @@ def _geom_key(g) -> tuple:
         return ("P", round(g.x, ND), round(g.y, ND))
     if g.geom_type == "LineString":
         return ("L", ring(g.coords))
+    if g.geom_type == "MultiLineString":
+        return ("ML", tuple(sorted(ring(part.coords) for part in g.geoms)))
     if g.geom_type == "Polygon":
         return ("PG", ring(g.exterior.coords),
                 tuple(sorted(ring(r.coords) for r in g.interiors)))
@@ -40,14 +43,194 @@ def _multiset(gdf) -> Counter:
     return Counter(_geom_key(g) for g in gdf.geometry)
 
 
+def _expected_product_semantics(conv8, l1_flt, root: Path):
+    """Resolve L1 labels through the same codebook/visual authority as build.
+
+    C6 is a product-provenance check, not a demand that GeoSciML repeat stale
+    L1 labels.  The calibration CSVs remain read-only evidence sidecars; no
+    graphic library is decoded and no new semantic is inferred here.
+    """
+    from ..calibrate.graphics import read_graphic_evidence
+    from ..convert import codebook as _cb_mod, config as _config
+    from ..convert import mapping as _mapping
+    from ..convert.build import _contact_feature_human
+
+    from ..convert.decisions import load_store
+    cb = _cb_mod.load()
+    store = load_store(Path(root), _config.SHEET_KEY)
+    if store is not None:
+        dist_c, dist_s = Counter(), Counter()
+        n_c = n_s = 0
+        for _, row in conv8.iterrows():
+            idx = int(row["_src_id"])
+            record = store.require("GZBD", idx)
+            raw = str(row["sem_label"])
+            product = _cb_mod.semantic_from_decision(cb, record)
+            display = product or str(row["GZBD_eff"] or row["GZBD"])
+            dist_c[display] += 1
+            n_c += int(product != raw)
+        for _, row in l1_flt.iterrows():
+            idx = int(row["_src_id"])
+            record = store.require("GZEEB", idx)
+            raw = str(row["structural_type"])
+            product = _cb_mod.semantic_from_decision(cb, record)
+            dist_s[product] += 1
+            n_s += int(product != raw)
+        return dist_s, dist_c, n_s, n_c
+
+    sheet_mapping = _mapping.sheet_mapping_exists()
+    contact_ev = read_graphic_evidence(
+        Path(root) / "_gzbd_semantic_interpretation.csv", id_column="idx")
+    fault_ev = read_graphic_evidence(
+        Path(root) / f"_gzeeb_calibration_{_config.SHEET_KEY}.csv",
+        id_column="idx")
+
+    dist_c = Counter()
+    n_c = 0
+    for _, row in conv8.iterrows():
+        raw = str(row["sem_label"])
+        sem = raw
+        if raw != "岩相接触":
+            code_sem = _cb_mod.sem_of(
+                cb, "GZBD", row.get("GZBD_eff") or row.get("GZBD"))
+            graphic = contact_ev.get(int(row["_src_id"]))
+            sem = _cb_mod.sem_with_graphic(
+                cb, "GZBD", row.get("GZBD_eff") or row.get("GZBD"),
+                graphic=graphic, fallback=raw,
+                resolve_code_semantic=True,
+                feature_human_semantic=_contact_feature_human(row, code_sem))
+            if graphic is not None and graphic.candidates and not sem:
+                sem = "未解析（候选证据不足）"
+        display = sem or str(row.get("GZBD_eff") or row.get("GZBD"))
+        dist_c[display] += 1
+        n_c += int(sem != raw)
+
+    dist_s = Counter()
+    n_s = 0
+    for _, row in l1_flt.iterrows():
+        raw = str(row["structural_type"])
+        sem = _cb_mod.sem_with_graphic(
+            cb, "GZEEB", row["gzeeb_eff"],
+            graphic=fault_ev.get(int(row["_src_id"])), fallback=raw,
+            resolve_code_semantic=not sheet_mapping)
+        dist_s[sem] += 1
+        n_s += int(sem != raw)
+    return dist_s, dist_c, n_s, n_c
+
+
+def filter_contact_l1(l1_bnd, sheet_key: str, root: Path, *, store=None, cb=None):
+    """Return L1 contacts admitted by the build/DecisionStore semantic contract.
+
+    Native skip codes are not a substitute for segment semantics.  Explicit
+    unresolved fault-code rows and earned non-ice semantics stay in the mirror;
+    only true ice/non-geologic duplicates and uncalibrated rows are removed.
+    """
+    from ..convert import mapping as _mapping
+    from ..convert import codebook as _cb_mod
+    from ..convert.decisions import load_store
+
+    if store is None:
+        store = load_store(Path(root), sheet_key)
+    if store is not None and cb is None:
+        cb = _cb_mod.load()
+    gzbd_eff = l1_bnd["GZBD_eff"].astype(str).str.replace(".0", "", regex=False).str.zfill(2)
+    is_excl = l1_bnd["status"].astype(str) == "excluded"
+    verdict_null = l1_bnd["verdict"].isna()
+    label_null = l1_bnd["sem_label"].isna()
+    keep = []
+    for idx, row in l1_bnd.iterrows():
+        code = gzbd_eff.loc[idx]
+        status = _mapping.gzbd_row(code).get("status")
+        record = store.get("GZBD", int(row["_src_id"])) if store is not None else None
+        product = (_cb_mod.semantic_from_decision(cb, record) if record is not None
+                   else str(row.get("sem_label") or ""))
+        base = re.sub(r"（.*?）", "", product).strip()
+        if status in ("skip_nongeologic", "skip_fault"):
+            if record is None:
+                continue
+            # Skip only the codebook-confirmed duplicate/non-geologic product,
+            # never an audit-only suggestion carried by record.semantic.
+            if base == "断层接触" or base.startswith("冰雪区界线"):
+                continue
+        _geometry = row.get("geometry")
+        _invalid_geometry = (_geometry is None or _geometry.is_empty
+                             or float(_geometry.length) <= 0.0)
+        # Blank L1 labels are legal only when a frozen codebook projection and
+        # valid non-zero geometry exist.  Legacy/no-store and zero-length rows
+        # retain the established exclusion path.
+        if is_excl.loc[idx] or verdict_null.loc[idx] \
+                or (label_null.loc[idx] and (store is None or _invalid_geometry)):
+            continue
+        if base.startswith("水体边界") or base.startswith("冰雪区界线"):
+            continue
+        keep.append(idx)
+    return l1_bnd.loc[keep]
+
+
+def check_fold_render_consistency(lite_dir: str | Path,
+                                  l1_dir: str | Path) -> tuple[bool, str]:
+    """C8: fold profile + native geometry + actual renderer branch agreement."""
+    lite_dir, l1_dir = Path(lite_dir), Path(l1_dir)
+    feats = sources.load_lite_features(lite_dir, "fold_view")
+    l1_path = l1_dir / "fold.geojson"
+    if not l1_path.exists():
+        return not feats, f"fold_view={len(feats)}，L1 fold.geojson缺失"
+    l1_fold = gpd.read_file(l1_path)
+    if len(feats) != len(l1_fold):
+        return False, f"fold_view={len(feats)}/L1={len(l1_fold)}"
+    gdf, _ = adapters.adapt_folds(feats)
+    geometry_ok = _multiset(gdf) == _multiset(l1_fold)
+    if not geometry_ok:
+        return False, f"folds={len(feats)}，几何多重集不一致"
+
+    evidence = {}
+    from matplotlib import pyplot as plt
+    from .pdf_writer import render_fold_layer
+    fig, ax = plt.subplots()
+    try:
+        render_fold_layer(ax, gdf, render_evidence=evidence)
+    finally:
+        plt.close(fig)
+    records = evidence.get("folds") or []
+    problems = []
+    for rec in records:
+        profile = rec.get("profile")
+        closure = rec.get("geometry_closure")
+        mode = rec.get("render_mode")
+        if profile not in ("anticline", "syncline", "pending"):
+            problems.append(f"非法profile={profile}")
+        if closure == "closed":
+            if mode != "neutral_closed" or rec.get("lens_patches") \
+                    or rec.get("directional_arrow_lines"):
+                problems.append(f"闭合误入开放轴={rec.get('feature_id')}")
+        elif profile == "pending":
+            if mode != "neutral_pending" or rec.get("lens_patches") \
+                    or rec.get("directional_arrow_lines"):
+                problems.append(f"pending误入方向轴={rec.get('feature_id')}")
+        else:
+            expected = f"{profile}_open_axis"
+            if mode != expected:
+                problems.append(f"profile/分支不符={rec.get('feature_id')}:{mode}")
+    identities = {str(rec.get("feature_id") or "") for rec in records}
+    if len(identities) != len(feats):
+        problems.append(f"渲染要素身份数={len(identities)}/{len(feats)}")
+    detail = (f"folds={len(feats)}，几何={'=' if geometry_ok else '≠'}，"
+              f"pending={sum(r.get('profile') == 'pending' for r in records)}，"
+              f"闭合={sum(r.get('geometry_closure') == 'closed' for r in records)}，"
+              f"问题={len(problems)}")
+    if problems:
+        detail += "（" + "；".join(problems[:4]) + "）"
+    return not problems, detail
+
+
 def check_consistency(lite_dir: str | Path,
                       l1_dir: str | Path,
                       color_mapping_path: str | Path,
                       expect_counts: tuple = (713, 1316, 310, 305),
                       ) -> tuple[bool, list[str]]:
-    """6 项前置一致性断言。返回 (ok, 行报告)。
+    """8 项前置一致性断言。返回 (ok, 行报告)。
 
-    expect_counts: (面, 界线, 断层, 产状)——库尔干 (713,1317,310,305)；
+    expect_counts: (面, 界线, 断层, 产状)——由图幅注册表提供；
     英吉沙 (808,1199,289,165)。其余断言全数据驱动。
     """
     lines: list[str] = []
@@ -66,27 +249,13 @@ def check_consistency(lite_dir: str | Path,
     l1_bnd = gpd.read_file(l1_dir / "boundaries.geojson")
     l1_flt = gpd.read_file(l1_dir / "faults.geojson")
     l1_att = gpd.read_file(l1_dir / "attitude.geojson")
+    # 与assemble_attitudes同构：已确认空间位置错误保留在L1，但不进入Lite。
+    l1_att = l1_att[l1_att["status"].astype(str) != "excluded"]
 
-    gzbd_eff = l1_bnd["GZBD_eff"].astype(str).str.replace(".0", "", regex=False).str.zfill(2)
-    # B1 对齐（2026-09-28）：Lite 侧剔除制图误差行后，L1 侧同口径过滤
-    # status=excluded（此前 M2 掩膜承载的差异现为双侧一致排除）；
-    # 2026-10-05 未标定行对齐（td 案）：build 对 verdict/sem_label 皆空的
-    # 行（零长度界线）同样剔除不发射——L1 侧同口径过滤
-    is_excl = l1_bnd["status"].astype(str) == "excluded"
-    _vd_null = l1_bnd["verdict"].isna() | l1_bnd["sem_label"].isna()
-    # 语义驱动对齐（2026-10-14 K46C001003 冰雪区界线 14 案）：build 的
-    # 接触发射已改为语义驱动（codebook 纪元「完全脱离 MapGIS 编码系统」），
-    # 不再按码值 CONTACT_CODES 过滤——GZBD=14（冰雪区界线，分歧未裁定）
-    # 照发（contactType=unknown）；镜像侧旧码值过滤致 C2 漂移 1 条。
-    # 现对齐 build 口径：跳过集=码级 status skip_fault/skip_nongeologic
-    # +excluded + 未标定——不再套 CONTACT_CODES
-    from ..convert import mapping as _mapping
-    _skip_codes = set()
-    for _c in l1_bnd["GZBD_eff"].astype(str).str.replace(".0", "", regex=False).unique():
-        if _mapping.gzbd_row(_c.zfill(2)).get("status") in (
-                "skip_fault", "skip_nongeologic"):
-            _skip_codes.add(_c.zfill(2))
-    conv8 = l1_bnd[~gzbd_eff.isin(_skip_codes) & ~is_excl & ~_vd_null]
+    # 与 build 共用 DecisionRecord 语义过滤：显式未决 Contact 不被旧 skip_fault
+    # 码值误删；水体/冰雪标签也按产品语义而不是旧 L1 标签判定。
+    from ..convert import config as _config
+    conv8 = filter_contact_l1(l1_bnd, _config.SHEET_KEY, l1_dir.parent.parent)
 
     feats_u = sources.load_lite_features(lite_dir, "geologic_unit_view")
     feats_c = sources.load_lite_features(lite_dir, "contact_view")
@@ -183,15 +352,18 @@ def check_consistency(lite_dir: str | Path,
         f"mismatch={n_bad} missing={n_miss}（{len(gdf_a)}"
         f"{'/' + str(_exp[3]) if _exp[3] is not None else ''}）")
 
-    # ⑥ 语义分布一致（2026-10-03 渲染完全基于 geosciml：断层侧改按标定
-    # 结构语义对账，脱离码系统；接触侧仍码口径待界线域解耦切换）
+    # ⑥ 产品语义分布一致。L1 是标定原标签层；codebook 人工裁定或
+    # decisive 视觉证据可在接口二合法改变产品语义，因此 C6 必须先用同一
+    # 权威梯求出期望产品标签，再与 Lite 比较，不能把这类纠错误报成漂移。
     dist_s = Counter(gdf_s["structural_type"])
-    dist_s_l1 = Counter(l1_flt["structural_type"].astype(str))
     dist_c = Counter(gdf_c["sem_label"])
-    dist_c_l1 = Counter(conv8["sem_label"].astype(str))
-    rep("C6 语义分布一致",
+    dist_s_l1, dist_c_l1, n_s_resolved, n_c_resolved = \
+        _expected_product_semantics(conv8, l1_flt, l1_dir.parent.parent)
+    rep("C6 产品语义分布一致（codebook/视觉证据解析后）",
         dist_s == dist_s_l1 and dist_c == dist_c_l1,
-        f"SDS {'=' if dist_s == dist_s_l1 else dict(dist_s_l1)} / Contact {'=' if dist_c == dist_c_l1 else '≠'}")
+        f"SDS {'=' if dist_s == dist_s_l1 else '≠'}"
+        f"（解析 {n_s_resolved}） / Contact "
+        f"{'=' if dist_c == dist_c_l1 else '≠'}（解析 {n_c_resolved}）")
 
     # C7 断层产状测量点视图（09-27 裁定新增）：计数=b 数；点位==L1 独立重算垂足
     import json as _json
@@ -234,6 +406,9 @@ def check_consistency(lite_dir: str | Path,
     else:
         rep("C7 测量点视图一致（计数/垂足）", False, "fault_attitude_point_view.geojson 缺失")
 
+    fold_ok, fold_detail = check_fold_render_consistency(lite_dir, l1_dir)
+    rep("C8 褶皱语义渲染一致（几何/profile/pending/闭合）", fold_ok, fold_detail)
+
     return ok_all, lines
 
 
@@ -260,7 +435,7 @@ def assemble_l1_map(l1_dir: str | Path, bbox, *, dpi: int = 200):
     """
     import geopandas as gpd
     import numpy as np
-    from pymapgis.rendering import Layer, Map
+    from geosciml4china.render import Layer, Map
 
     l1_dir = Path(l1_dir)
     m = Map(title="L1 镜像", figsize=(24.0, 16.0), dpi=dpi)
@@ -276,10 +451,8 @@ def assemble_l1_map(l1_dir: str | Path, bbox, *, dpi: int = 200):
             g["GZEEB"] = (g["gzeeb_eff"].astype(str)
                           .str.replace(".0", "", regex=False).str.zfill(2))
             g = g.drop(columns=[c for c in ("GZEEE",) if c in g.columns])
-        elif theme == "boundaries":
-            # B1 对齐（2026-09-28）：双侧同口径剔除制图误差行；
-            # 2026-10-02 渲染优化：保 younger_side（双侧同用标定列，
-            # null → 双侧同探针）——GZEEE 仍删（faults 分支，line_cfg 宽对齐）
+        elif theme in ("boundaries", "attitude"):
+            # B1/D4：双侧同口径剔除已确认制图误差行；产状点仍留在L1供审计。
             g = g[g["status"].astype(str) != "excluded"]
         m.add_layer(Layer(name=lname, geodataframe=g, zorder=z, role=role))
     m.bbox = bbox
@@ -320,9 +493,9 @@ def run_mirror(lite_dir: str | Path, l1_dir: str | Path, out_dir: str | Path,
     matplotlib.use("Agg")
     from matplotlib.backends.backend_pdf import PdfPages
 
-    from pymapgis.rendering import render_map_to_pdf
-    from pymapgis.rendering import pdf_writer as _pw
-    from pymapgis.rendering.pattern_engine import set_svg_pattern_registry_path
+    from geosciml4china.render import render_map_to_pdf
+    from geosciml4china.render import pdf_writer as _pw
+    from geosciml4china.render.pattern_engine import set_svg_pattern_registry_path
 
     from . import diff as _diff
     from . import masks as _masks

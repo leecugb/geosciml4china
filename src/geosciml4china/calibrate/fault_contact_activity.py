@@ -36,8 +36,8 @@ from shapely.strtree import STRtree
 # 极简读取器——rendering/semantics 子包未发布；缺席时绑定 None 使模块
 # import 安全，执行路径首用自然报错；完整栈在场行为不变）
 try:
-    from pymapgis.rendering.pdf_writer import _unit_age_rank
-    from pymapgis.semantics.profile import get_profile
+    from geosciml4china.render.pdf_writer import _unit_age_rank
+    from geosciml4china.semantics.profile import get_profile
 except ModuleNotFoundError:  # PyPI-minimal 环境
     _unit_age_rank = get_profile = None
 
@@ -73,11 +73,12 @@ def calibrate_fault_contact_activity(sheet_key: str, out_dir=None) -> dict:
     # ②标签模式兜底：标定语义含「断层接触/断裂界线」者（它幅标定另立标签时）
     import json as _json
     _gz_codes = {}
+    from ..data import data_path
     for _cand in (sh.root / "data" / "gzbd_codes.json",
-                  Path(__file__).parent.parent / "data" / "gzbd_codes.json"):
+                  data_path("gzbd_codes.json")):
         if _cand.exists():
-            _gz_codes = _json.load(open(_cand, encoding="utf-8")).get(
-                "gzbd_semantics") or                 _json.load(open(_cand, encoding="utf-8")).get("codes") or {}
+            _doc = _json.loads(_cand.read_text(encoding="utf-8"))
+            _gz_codes = _doc.get("gzbd_semantics") or _doc.get("codes") or {}
             break
     _fc_codes = {str(k) for k, v in _gz_codes.items()
                  if any(t in str(v.get("semantic", v.get("meaning", ""))
@@ -194,7 +195,7 @@ def calibrate_fault_contact_activity(sheet_key: str, out_dir=None) -> dict:
             fl = gpd.read_file(_flp)
         # 泛化（2026-10-02 审计）：实体表名经剖面通道——原 key 分支对
         # jws（profile 声明正典件名）会找错文件致登记册 fault_id 断链
-        from pymapgis.semantics.profile import get_profile as _gp
+        from geosciml4china.semantics.profile import get_profile as _gp
         _ent_p = sh.root / (_gp(sh.key).entities_csv or "fault_entities.csv")
         _seg2fid = {}
         if _ent_p.exists():

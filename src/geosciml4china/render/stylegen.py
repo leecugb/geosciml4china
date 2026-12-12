@@ -689,7 +689,7 @@ def generate(sheet: str, lib: Lib | None = None,
     # ④ overrides 裁定层（应用即登记）
     from dataclasses import replace as _dc_replace
 
-    from pymapgis.semantics.confidence import evaluate
+    from geosciml4china.semantics.confidence import evaluate
 
     def _style_conf(nm, spec, overridden):
         """统一框架影子评价（T7 映射；report 侧三列，mapping JSON 不动）。"""

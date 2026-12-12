@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' qrc: blob: data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob: data:; child-src blob: data:; connect-src 'self' file: blob: data:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>G4C Map</title>
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <main id="map" aria-label="MapGIS 工作副本交互地图"></main>
+  <section id="notice" role="status">正在加载本地地图引擎…</section>
+  <div id="mode">浏览 / 选择</div>
+  <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+  <script src="editing.js"></script>
+  <script type="module" src="bootstrap.mjs"></script>
+</body>
+</html>

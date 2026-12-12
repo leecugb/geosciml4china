@@ -29,13 +29,191 @@ from shapely.geometry import LineString, Point
 # 极简读取器——semantics/rendering 子包未发布；缺席时绑定 None 使模块
 # import 安全，执行路径首用自然报错；完整栈在场行为不变）
 try:
-    from pymapgis.semantics import load_source_layer
-    from pymapgis.rendering.pdf_writer import _unit_age_rank
-    from pymapgis.semantics.profile import get_profile
+    from geosciml4china.semantics import load_source_layer
+    from geosciml4china.render.pdf_writer import _unit_age_rank
+    from geosciml4china.semantics.profile import get_profile
 except ModuleNotFoundError:  # PyPI-minimal 环境
     load_source_layer = _unit_age_rank = get_profile = None
 
 from ..sheets import get_sheet
+from .aux_segments import association_by_aux, triplet_segment_ids
+from .graphics import effective_aux, native_int
+
+
+def line_style_of(row) -> tuple[int, int]:
+    """Return the mandatory grouping signature: linetype + effective aux.
+
+    Width is deliberately excluded: it remains an independent fault-level axis.
+    ``aux_flag != 0`` suppresses a phantom aux exactly as the native renderer.
+    """
+    return (native_int(row.get("linetype")),
+            effective_aux(row.get("aux_linetype"), row.get("aux_flag")))
+
+
+def line_style_compatible(left, right) -> bool:
+    """Whether two native segments have exactly the same effective line style."""
+    return line_style_of(left) == line_style_of(right)
+
+
+def require_line_style_fields(frame) -> None:
+    """Fail closed if native grouping lost its mandatory graphic channels.
+
+    ``line_style_of`` retains its legacy zero default for isolated dictionary
+    calls, but real MapGIS WL grouping must never interpret stripped columns or
+    null values as matching line styles.
+    """
+    required = ("linetype", "aux_linetype", "aux_flag")
+    if frame.empty:
+        return  # 合法空图层没有字段/要素，不构成真实线形比较
+    missing = [c for c in required if c not in frame.columns]
+    if missing:
+        raise RuntimeError(f"Fault grouping lacks native line-style fields: {missing}")
+    nulls = [c for c in required if bool(frame[c].isna().any())]
+    if nulls:
+        raise RuntimeError(f"Fault grouping has null native line-style values: {nulls}")
+
+
+def _same_native_attribute(left, right) -> bool:
+    """Compare native scalar attributes without 70 vs 70.0 false mismatches."""
+    if left is None or right is None:
+        return left is right
+    a, b = str(left).strip(), str(right).strip()
+    if not a or not b:
+        return a == b
+    try:
+        return math.isclose(float(a), float(b), rel_tol=0.0, abs_tol=1e-9)
+    except (TypeError, ValueError):
+        return a == b
+
+
+def _endpoint_axis(coords, start: bool, lon_m: float, lat_m: float) -> float | None:
+    """Unoriented local axis at an endpoint, skipping zero-length digitized steps."""
+    sequence = coords if start else list(reversed(coords))
+    origin = sequence[0]
+    for point in sequence[1:]:
+        dx = (point[0] - origin[0]) * lon_m
+        dy = (point[1] - origin[1]) * lat_m
+        if math.hypot(dx, dy) > 1e-9:
+            return math.degrees(math.atan2(dx, dy)) % 180.0
+    return None
+
+
+def certainty_transition_evidence(
+        left, right, geom_a, geom_b, lon_m: float, lat_m: float,
+        max_endpoint_m: float = 1.0, max_tangent_deg: float = 15.0) -> dict | None:
+    """Evidence for one same-fault solid/dashed certainty transition (L1c).
+
+    This is deliberately narrower than removing the line-style gate.  Both
+    segments must carry the same non-empty full fault name and compatible native
+    structural attributes, be plain solid versus plain dashed without an
+    effective auxiliary line, share endpoints within 1 m, and remain tangent
+    continuous within 15 degrees.  Multi-part, overlapping, branched or otherwise
+    ambiguous inputs fail closed.  GZEEB and along-strike unit descriptions are
+    not equality gates because they may record the certainty/unit transition
+    itself; all named structural attributes below must remain unchanged.
+    """
+    name_a = str(left.get("GZEAB") or "").strip()
+    name_b = str(right.get("GZEAB") or "").strip()
+    if not name_a or name_a != name_b:
+        return None
+    style_a, style_b = line_style_of(left), line_style_of(right)
+    if {style_a[0], style_b[0]} != {1, 2} or style_a[1] != 0 or style_b[1] != 0:
+        return None
+    equal_fields = ("GZECD", "GZECE", "GZELD", "GZEEE", "GZAG", "GZEEC",
+                    "GZEKG", "KCDDEF", "width", "color")
+    if any(not _same_native_attribute(left.get(k), right.get(k))
+           for k in equal_fields):
+        return None
+    if getattr(geom_a, "geom_type", None) != "LineString" \
+            or getattr(geom_b, "geom_type", None) != "LineString":
+        return None
+    coords_a, coords_b = list(geom_a.coords), list(geom_b.coords)
+    if len(coords_a) < 2 or len(coords_b) < 2:
+        return None
+    candidates = []
+    for wa, pa in enumerate((coords_a[0], coords_a[-1])):
+        for wb, pb in enumerate((coords_b[0], coords_b[-1])):
+            distance = math.hypot((pa[0] - pb[0]) * lon_m,
+                                  (pa[1] - pb[1]) * lat_m)
+            if distance > max_endpoint_m:
+                continue
+            axis_a = _endpoint_axis(coords_a, wa == 0, lon_m, lat_m)
+            axis_b = _endpoint_axis(coords_b, wb == 0, lon_m, lat_m)
+            if axis_a is None or axis_b is None:
+                continue
+            delta = abs(axis_a - axis_b) % 180.0
+            delta = min(delta, 180.0 - delta)
+            if delta <= max_tangent_deg:
+                candidates.append((distance, delta, wa, wb))
+    if len(candidates) != 1:
+        return None
+    distance, delta, wa, wb = candidates[0]
+    return {"rule": "L1c_certainty_transition", "name": name_a,
+            "endpoint_a": wa, "endpoint_b": wb,
+            "endpoint_distance_m": round(distance, 6),
+            "tangent_diff_deg": round(delta, 6),
+            "linetype_a": style_a[0], "linetype_b": style_b[0]}
+
+
+def fault_type_compatible(ta, tb, generic_types=("01", "04"), compat=()):
+    """Return whether two GZEEB codes may share a geometric entity link.
+
+    Named and L5 adjudicated groups have their own higher authority; this guard
+    applies to automatic geometry links.  Generic codes accept every type, while
+    other cross-type links need an explicit compatibility registration.
+    """
+    a, b = str(ta), str(tb)
+    if a == b or a in generic_types or b in generic_types:
+        return True
+    return frozenset((a, b)) in set(compat)
+
+
+def _at_line_endpoint(line, point, tol=1e-9):
+    coords = list(line.coords)
+    return min(point.distance(Point(coords[0])),
+               point.distance(Point(coords[-1]))) <= tol
+
+
+def interiors_cross(a, b, tol=1e-9):
+    """Whether two fault lines cross or overlap away from a shared endpoint.
+
+    A single point is an allowed join only when it is an endpoint of both
+    geometries.  An isolated interior X crossing is not a continuation.
+    """
+    ix = a.intersection(b)
+    if ix.is_empty:
+        return False
+    if ix.geom_type == "Point":
+        return not (_at_line_endpoint(a, ix, tol)
+                    and _at_line_endpoint(b, ix, tol))
+    if ix.geom_type in ("LineString", "MultiLineString"):
+        return True
+    if ix.geom_type in ("MultiPoint", "GeometryCollection"):
+        parts = list(ix.geoms)
+        if any(g.geom_type in ("LineString", "MultiLineString") for g in parts):
+            return True
+        points = [g for g in parts if g.geom_type == "Point"]
+        return any(not (_at_line_endpoint(a, p, tol)
+                        and _at_line_endpoint(b, p, tol)) for p in points)
+    return len(ix.geoms) >= 2
+
+
+def aggregate_aux_verdict(values) -> str:
+    """Aggregate entity aux semantics without arbitrary first-row wins.
+
+    A mixed normal/reverse entity is explicitly pending review.  Identical
+    values collapse; other mixed/uncertain vocabularies retain their first
+    declared value for backward compatibility and are handled by their own
+    verdict gates downstream.
+    """
+    vals = [str(v or "").strip() for v in values]
+    vals = [v for v in vals if v and v.lower() not in ("nan", "none")]
+    if not vals:
+        return ""
+    unique = set(vals)
+    if "正断层产状点" in unique and "逆断层产状点" in unique:
+        return "混合判别（交检核）"
+    return vals[0]
 
 
 def calibrate_entities(sheet_key: str, out_dir=None,
@@ -73,7 +251,10 @@ def calibrate_entities(sheet_key: str, out_dir=None,
     LON_M = 111320.0 * math.cos(math.radians(_lat0))
     LAT_M = 111320.0
 
-    faults = load_source_layer(str(sh.root), "LDZOFBA003.WL", graphic=False)
+    # 线形是归组硬约束，必须保留原生图形列；graphic=False会把这些列裁掉，
+    # 使不同实线/虚线在比较时退化为相同的空签名（K44 F014在案）。
+    faults = load_source_layer(str(sh.root), "LDZOFBA003.WL", graphic=True)
+    require_line_style_fields(faults)
     sed = load_source_layer(str(sh.root), "LDZOFBB001.WP", graphic=False)
     ice_g = (load_source_layer(str(sh.root), "LDLYAAE002.WP", graphic=False)
              if (sh.root / "LDLYAAE002.WP").exists() or
@@ -81,7 +262,25 @@ def calibrate_entities(sheet_key: str, out_dir=None,
              else __import__("geopandas").GeoDataFrame())
 
     fgeoms = faults.geometry.values
+    from shapely.ops import transform as _st
+    # Geometry-to-point distances use a true per-axis metric frame.  Using
+    # degree distance×LON_M alone would distort north-south separations.
+    fgeoms_m = [_st(lambda x, y, z=None: (np.asarray(x) * LON_M,
+                                          np.asarray(y) * LAT_M), g)
+                for g in fgeoms]
     N = len(fgeoms)
+    if N == 0:
+        pd.DataFrame(columns=["kind", "seg_a", "seg_b", "evidence", "C", "band"]).to_csv(
+            _out("_fault_entity_links.csv"), index=False, encoding="utf-8-sig")
+        pd.DataFrame(columns=[
+            "seg_idx", "fault_id", "role", "name", "type", "len_km", "method",
+            "confidence_u", "conf_breakdown_u", "conf_band_u", "aux_verdict",
+            "n_triplets", "slip_sense", "n_slip_hooks"]).to_csv(
+            _out(_ent_csv), index=False, encoding="utf-8-sig")
+        print("=== 归组结果：0 段 → 0 个断层实体 ===")
+        return {"entities": 0, "links": 0, "aux_entities": 0,
+                "n_triplets": 0, "n_triplets_distinct": 0,
+                "out_dir": str(_outdir)}
     coords_l = [list(g.coords) for g in fgeoms]
     sed = sed.assign(_age=sed["QDUECC"].map(_unit_age_rank))
     q_polys = [g for g, a in zip(sed.geometry.values, sed["_age"].values)
@@ -105,17 +304,22 @@ def calibrate_entities(sheet_key: str, out_dir=None,
     # 命名屏障（2026-10-17 用户裁定）：GZEAB 非空时严格同名才合并——
     # 异名不合并（自动几何链不得跨名）。组级语义：比较两组的根名集
     # （空名段挂靠不构成跨名桥——一组 {F7,空} 与另一组 {F12,空} 名集
-    # 不同即禁并）；force=True 仅 L5 人工裁定使用（人工钉顶 > 一切规则层）
+    # 不同即禁并）；force=True 仅 L5 人工裁定使用（人工钉顶只越过命名屏障，
+    # 2026-11-25 起不得越过线形一致性硬约束）。
     _root_names = {i: set() for i in faults.index}
     for _i, _row in faults.iterrows():
         _nm = str(_row.get("GZEAB") or "").strip()
         if _nm:
             _root_names[_i] = {_nm}
 
-    def union(a, b, force=False):
+    def union(a, b, force=False, allow_certainty_transition=False):
         ra, rb = find(a), find(b)
         if ra == rb:
             return True
+        # 默认硬闸不变；仅已通过全部L1c证据的调用可豁免实/虚线转换。
+        if not line_style_compatible(faults.iloc[a], faults.iloc[b]) \
+                and not allow_certainty_transition:
+            return False
         if not force:
             na, nb = _root_names.get(ra, set()), _root_names.get(rb, set())
             if na and nb and na != nb:
@@ -203,12 +407,7 @@ def calibrate_entities(sheet_key: str, out_dir=None,
 
 
     def type_ok(ta, tb):
-        if ta == tb:
-            return True
-        # 通用码与一切类型兼容
-        if ta in GENERIC_TYPES or tb in GENERIC_TYPES:
-            return True
-        return frozenset({ta, tb}) in TYPE_COMPAT
+        return fault_type_compatible(ta, tb, GENERIC_TYPES, TYPE_COMPAT)
 
     # ---------- 端点度计算（供 L2 度约束） ----------
     ep_map = defaultdict(list)  # 网格键 → [(seg, which)]
@@ -241,18 +440,47 @@ def calibrate_entities(sheet_key: str, out_dir=None,
     if _os_g.environ.get("G4C_NO_MANUAL") == "1" or             _os_g.environ.get("G4C_NO_BLOCK") == "1":  # 泛化探针：空载排除清单
         LINK_BLOCK = set()
 
+    # ---------- L1c 同名实/虚线确定性转换（2026-11-30 用户三点组合实证） ----------
+    # 不是放开线形硬闸：只有同名、关键结构属性一致、端点直连、走向连续且
+    # 纯实线/纯虚线的唯一连接才可成立。候选按证据强度排序；同一端点的竞争
+    # 连接不抽签，保留给后续既有规则/人工审计。
+    l1c_candidates = []
+    _l1c_ablate = "certainty_transition" in {
+        x.strip() for x in _os_g.environ.get("G4C_ABLATE", "").split(",") if x.strip()}
+    if _l1c_ablate:
+        print("   L1c确定性转换: G4C_ABLATE=certainty_transition 消融")
+    for _a in range(N):
+        if _l1c_ablate:
+            break
+        for _b in range(_a + 1, N):
+            if frozenset((_a, _b)) in LINK_BLOCK or find(_a) == find(_b):
+                continue
+            _ev = certainty_transition_evidence(
+                faults.iloc[_a], faults.iloc[_b], fgeoms[_a], fgeoms[_b],
+                LON_M, LAT_M)
+            if _ev is not None:
+                l1c_candidates.append((_a, _b, _ev))
+    l1c_candidates.sort(key=lambda x: (
+        x[2]["endpoint_distance_m"], x[2]["tangent_diff_deg"], x[0], x[1]))
+    l1c_links = []
+    _l1c_ep_used = set()
+    for _a, _b, _ev in l1c_candidates:
+        _ends = {(_a, _ev["endpoint_a"]), (_b, _ev["endpoint_b"])}
+        if find(_a) == find(_b):
+            continue
+        if _ends & _l1c_ep_used:
+            print(f"   ⚠ L1c端点竞争: {_a}/{_b}——不自动并链")
+            continue
+        if union(_a, _b, allow_certainty_transition=True):
+            _l1c_ep_used.update(_ends)
+            l1c_links.append({"seg_a": _a, "seg_b": _b, **_ev})
+    if l1c_links:
+        print(f"L1c 同名实/虚线确定性转换: {len(l1c_links)} 对 "
+              + str([(r['seg_a'], r['seg_b']) for r in l1c_links]))
+
     def _interiors_cross(a, b):
-        """切截/交叉检测（2026-09-29 泛化优化 G2）：两段几何的内部相交
-        （交点≥2 或线段式相交）→ 交叉/切截关系，禁并——208/210（14° 接点
-        切截）、6/7、43/61、83/87、240/233 人工裁定排除的几何通则化。"""
-        ix = fgeoms[a].intersection(fgeoms[b])
-        if ix.is_empty:
-            return False
-        if ix.geom_type == "Point":
-            return False  # 单点=端点相接（贯通候选）
-        if ix.geom_type in ("LineString", "MultiLineString"):
-            return True   # 线段式相交=穿切
-        return len(ix.geoms) >= 2  # MultiPoint≥2=端点之外另有交点
+        """内部相交守卫；单点只有在双方均为端点时才允许贯通。"""
+        return interiors_cross(fgeoms[a], fgeoms[b])
 
     l2_links = []  # (ci, w, cj, w2)——供"一端一链"端点占用登记
     used_ep = set()  # (seg_idx, which)——一端一链全局占用表（L2→L2c→L3 共用）
@@ -314,6 +542,9 @@ def calibrate_entities(sheet_key: str, out_dir=None,
             # 经典 L2：两端点互达（等效原度=1），走向差任一尺度 ≤15°
             # （2026-09-14 用户定：10°→15° 放宽，215/216=14.5° 案）
             ok, dw2 = _pair_ok(_es[0], _es[1], metric="any", tol=15.0)
+            if ok and not type_ok(str(faults.iloc[_es[0][0]]["GZEEB"]),
+                                  str(faults.iloc[_es[1][0]]["GZEEB"])):
+                ok = False  # 自动几何链不得混合未登记的具体断层类型
             if ok and _interiors_cross(_es[0][0], _es[1][0]):
                 ok = False  # G2 切截/交叉禁并（几何通则）
             if ok and frozenset((_es[0][0], _es[1][0])) in LINK_BLOCK:
@@ -338,6 +569,9 @@ def calibrate_entities(sheet_key: str, out_dir=None,
         for _a in range(len(_es)):
             for _b in range(_a + 1, len(_es)):
                 ok, dw = _pair_ok(_es[_a], _es[_b], metric="win", tol=15.0)
+                if ok and not type_ok(str(faults.iloc[_es[_a][0]]["GZEEB"]),
+                                      str(faults.iloc[_es[_b][0]]["GZEEB"])):
+                    continue
                 if ok and not _interiors_cross(_es[_a][0], _es[_b][0]):
                     _pairs.append((dw, _es[_a], _es[_b]))  # G2 交叉禁并
         _pairs.sort(key=lambda t: t[0])
@@ -377,7 +611,7 @@ def calibrate_entities(sheet_key: str, out_dir=None,
 
     def _touches_interior(b, pt, tol_m=10.0, end_m=50.0):
         """端点 pt 是否打在段 b 的内部（距其两端点 >end_m 的折线 tol_m 内）。"""
-        if fgeoms[b].distance(Point(pt)) * LON_M > tol_m:
+        if fgeoms_m[b].distance(Point(pt[0] * LON_M, pt[1] * LAT_M)) > tol_m:
             return False
         return min(
             math.hypot((pt[0] - coords_l[b][0][0]) * LON_M,
@@ -403,6 +637,7 @@ def calibrate_entities(sheet_key: str, out_dir=None,
         tol_deg = tol_m / LON_M
         for t in np.linspace(0.1, 0.9, n):
             q = Point(p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t)
+            q_m = Point(q.x * LON_M, q.y * LAT_M)
             gx, gy = int(q.x / _OV_CELL), int(q.y / _OV_CELL)
             cands = set()
             for dx in (-1, 0, 1):
@@ -411,7 +646,7 @@ def calibrate_entities(sheet_key: str, out_dir=None,
             for ci in cands:
                 if ci in (a, b):
                     continue
-                if fgeoms[ci].distance(q) * LON_M <= tol_m:
+                if fgeoms_m[ci].distance(q_m) <= tol_m:
                     hits += 1
                     break
         return hits >= math.ceil(n * frac)
@@ -591,9 +826,10 @@ def calibrate_entities(sheet_key: str, out_dir=None,
         })
 
     entities.sort(key=lambda e: -e["len_km"])
-    print(f"=== 归组结果：310 段 → {len(entities)} 个断层实体 ===")
+    print(f"=== 归组结果：{N} 段 → {len(entities)} 个断层实体 ===")
     print(f"命名组（L1）: {sum(1 for e in entities if e['name'])}")
-    print(f"多段组: {sum(1 for e in entities if e['n'] > 1)}，最大组 {max(e['n'] for e in entities)} 段")
+    print(f"多段组: {sum(1 for e in entities if e['n'] > 1)}，最大组 "
+          f"{max((e['n'] for e in entities), default=0)} 段")
     print(f"L3 截断并链: {len(l3_links)} 对 {l3_links}")
     print()
     print("=== 前 15 大断层实体 ===")
@@ -620,10 +856,21 @@ def calibrate_entities(sheet_key: str, out_dir=None,
     # 链接级 C（L2=端点几何×走向两独立根类；L3/L3b=几何×覆盖）；实体级 =
     # 最弱链接继承（命名通道存在时与几何互证升 multi_root）；L5=人工裁定钉顶；
     # L0 孤段 unassessed。证据登记 _fault_entity_links.csv。
-    from pymapgis.semantics.confidence import evaluate, fit_from_residual
+    from geosciml4china.semantics.confidence import evaluate, fit_from_residual
 
     _link_bd = {}   # frozenset({a,b}) → ConfBreakdown
     _link_rows = []
+    for _r in l1c_links:
+        _bd = evaluate("multi", "multi_root",
+                       fit_from_residual(_r["tangent_diff_deg"], 15.0),
+                       reasons=(f"L1c同名确定性转换 端点{_r['endpoint_distance_m']:.3f}m/"
+                                f"走向差{_r['tangent_diff_deg']:.1f}°",))
+        _link_bd[frozenset((_r["seg_a"], _r["seg_b"]))] = _bd
+        _link_rows.append({"kind": "L1c", "seg_a": _r["seg_a"],
+                           "seg_b": _r["seg_b"],
+                           "evidence": f"L1c同名确定性转换 端点{_r['endpoint_distance_m']:.3f}m/"
+                                       f"走向差{_r['tangent_diff_deg']:.1f}°",
+                           "C": _bd.C, "band": _bd.band})
     # tol = 2×准入闸：证据零点在准入闸两倍处——合法链（过闸）F≥0.5 落 suspect 以上，
     # 不入 conflict（D7：归组域无 F=0 硬违反；闸内位置是质量梯度非矛盾）。
     for ci, w, cj, w2, dw in l2_links:
@@ -699,18 +946,33 @@ def calibrate_entities(sheet_key: str, out_dir=None,
     _tri_p = sh.root / _triplets_csv if _triplets_csv else None
     _att_p = sh.root / _attitude_csv if _attitude_csv else None
     _ent = pd.read_csv(_out(_ent_csv), dtype=str)
-    _nmap = {}
+    _assoc_path = sh.root / (get_profile(sh.key).assoc_csv or f"fault_aux_{sh.key}.csv")
+    _assoc_by_id = (association_by_aux(pd.read_csv(_assoc_path, dtype=str).fillna(""))
+                    if _assoc_path.exists() else {})
+    _seg_nmap = defaultdict(int)
+    _seg_verdicts = defaultdict(list)
+    _n_trip_distinct = 0
     if _tri_p and _tri_p.exists():
-        _tdf = pd.read_csv(_tri_p, dtype=str)
-        if "fault_id" in _tdf.columns:
-            _nmap = _tdf.groupby("fault_id").size().to_dict()
-    _vmap = {}
-    if _att_p and _att_p.exists():
-        _adf = pd.read_csv(_att_p, dtype=str)
-        if "fault_id" in _adf.columns and "verdict" in _adf.columns:
-            _vmap = _adf.groupby("fault_id")["verdict"].first().to_dict()
-    _ent["aux_verdict"] = [_vmap.get(f, "") for f in _ent["fault_id"]]
-    _ent["n_triplets"] = [_nmap.get(f, 0) for f in _ent["fault_id"]]
+        _tdf = pd.read_csv(_tri_p, dtype=str).fillna("")
+        _n_trip_distinct = len(_tdf)
+        for _, _trip in _tdf.iterrows():
+            for _seg in triplet_segment_ids(_trip, _assoc_by_id):
+                _seg_nmap[_seg] += 1
+                _seg_verdicts[_seg].append(str(_trip.get("verdict") or ""))
+    _vmap = {_seg: aggregate_aux_verdict(values)
+             for _seg, values in _seg_verdicts.items()}
+    _aux_verdict_conflicts = []
+    _fid_by_seg = dict(zip(_ent["seg_idx"].astype(int), _ent["fault_id"].astype(str)))
+    for _seg, _verdict in _vmap.items():
+        if _verdict == "混合判别（交检核）":
+            _aux_verdict_conflicts.append({
+                "fault_id": _fid_by_seg.get(_seg, ""),
+                "issue": f"seg{_seg} 辅助点正/逆判别混合",
+                "evidence": "；".join(sorted(set(_seg_verdicts[_seg]))),
+                "status": "pending_review"})
+    _ent["aux_verdict"] = [_vmap.get(int(seg), "") for seg in _ent["seg_idx"].astype(int)]
+    _ent["n_triplets"] = [_seg_nmap.get(int(seg), 0)
+                         for seg in _ent["seg_idx"].astype(int)]
     # 走滑写回（2026-10-14 LDZOFBB098 并入解析范围）：_line_aux_slip CSV
     # 按 fault_id 聚合 slip_sense（一致→判定；混合→冲突登记不冒进）与
     # n_slip_hooks——线层走滑指示线支持断层性质解析的产物通道
@@ -730,10 +992,30 @@ def calibrate_entities(sheet_key: str, out_dir=None,
                     _sconf += 1
     _ent["slip_sense"] = [_smap.get(f, "") for f in _ent["fault_id"]]
     _ent["n_slip_hooks"] = [_shmap.get(f, 0) for f in _ent["fault_id"]]
+    if _aux_verdict_conflicts:
+        _avp = _P(_out(f"_fault_aux_verdict_conflicts_{sh.key}.csv"))
+        _avdf = pd.DataFrame(_aux_verdict_conflicts)
+        if _avp.exists():
+            _old_av = pd.read_csv(_avp, dtype=str)
+            _avdf = pd.concat([_old_av[_old_av["status"] == "adjudicated"], _avdf],
+                              ignore_index=True)
+        _avdf.to_csv(_avp, index=False, encoding="utf-8-sig")
+        print(f"   辅助点混合判别: {len(_aux_verdict_conflicts)} 实体 → {_avp.name}")
+    else:
+        # 零冲突重跑不能遗留旧 pending_review；已裁定行继续保留。
+        _avp = _P(_out(f"_fault_aux_verdict_conflicts_{sh.key}.csv"))
+        if _avp.exists():
+            _old_av = pd.read_csv(_avp, dtype=str)
+            _keep_av = _old_av[_old_av["status"] == "adjudicated"]
+            if len(_keep_av):
+                _keep_av.to_csv(_avp, index=False, encoding="utf-8-sig")
+            else:
+                _avp.unlink()
     _ent.to_csv(_out(_ent_csv), index=False, encoding="utf-8-sig")
     _nv = _ent.loc[_ent["aux_verdict"] != "", "fault_id"].nunique()
     _ns = _ent.loc[_ent["slip_sense"] != "", "fault_id"].nunique()
-    print(f"aux 写回: {_nv} 实体有 verdict / {int(_ent['n_triplets'].astype(int).sum())} 三联体"
+    print(f"aux 写回: {_nv} 实体有 verdict / {_n_trip_distinct} 个独立组合"
+          f"（段级写回 {int(_ent['n_triplets'].astype(int).sum())}）"
           + (f"；走滑写回: {_ns} 实体（冲突 {_sconf}）" if _slip_p and _slip_p.exists() else ""))
 
     return {
@@ -741,6 +1023,7 @@ def calibrate_entities(sheet_key: str, out_dir=None,
         "links": len(_link_df),
         "aux_entities": _nv,
         "n_triplets": int(_ent["n_triplets"].astype(int).sum()),
+        "n_triplets_distinct": _n_trip_distinct,
         "out_dir": str(_outdir),
     }
 
@@ -757,8 +1040,10 @@ def main() -> int:
     # 陷阱（K46C001003 两度重演）——缺省回退图幅 profile/约定文件名；
     # 文件缺席由 calibrate_entities 内部 exists 守卫消化（零破坏）
     _sh0 = get_sheet(args.sheet)
-    _trips0 = (args.triplets or _sh0.aux_triplets_csv
-               or f"_fault_triplets_{_sh0.key}.csv")
+    _current_trips = _sh0.root / f"_fault_triplets_{_sh0.key}.csv"
+    _trips0 = (args.triplets or (str(_current_trips) if _current_trips.exists()
+                                 else _sh0.aux_triplets_csv
+                                 or f"_fault_triplets_{_sh0.key}.csv"))
     stats = calibrate_entities(args.sheet, out_dir=args.out,
                                triplets_csv=_trips0,
                                triplet_attitude_csv=args.triplet_attitude

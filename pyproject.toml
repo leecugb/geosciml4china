@@ -1,40 +1,58 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "geosciml4china"
-version = "0.1.5"
+dynamic = ["version"]
 description = "MapGIS → GeoSciML 4.1 conversion, DZ/T 0179-2025 semantic styling, rendering and verification for Chinese 1:250k geological map sheets"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "Apache-2.0" }
-authors = [
-    { name = "geosciml4china contributors" },
-]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
 keywords = ["GeoSciML", "MapGIS", "geological map", "DZ/T 0179", "OGC", "CGI vocabularies"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering :: GIS",
 ]
 dependencies = [
-    "mapgis2shp>=2.2.1",
+    "mapgis2shp>=2.7.1",
     "geopandas>=0.12",
     "shapely>=2.0",
     "pandas>=1.3",
     "numpy>=1.21",
+    "pyproj>=3.2",
     "lxml>=4.9",
     "matplotlib>=3.6",
+    "Pillow>=9.0",
+    "tomli>=2.0; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+desktop = [
+    "PySide6>=6.8,<7",
+]
+test = [
+    "pytest>=7.4",
+    "PyMuPDF>=1.23",
+]
+release = [
+    "build>=1.0",
+    "twine>=4",
+    "check-wheel-contents>=0.4",
 ]
 
 [project.scripts]
 g4c = "geosciml4china.cli:main"
+g4c-desktop = "geosciml4china.desktop.app:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
+
+[tool.setuptools.dynamic]
+version = { attr = "geosciml4china._version.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -46,4 +64,19 @@ geosciml4china = [
     "data/dzt0179_patterns/*",    # .svg/.json/无扩展 t05_* 瓦片全量
     "data/*.json",
     "data/*.csv",
+    "desktop/web/*",
+    "desktop/web/vendor/*",
+]
+
+[tool.setuptools.data-files]
+"geosciml4china/docs" = ["docs/*.md"]
+"geosciml4china/examples" = ["examples/*.py"]
+"geosciml4china/tools" = ["tools/*.py"]
+"geosciml4china/.github/workflows" = [".github/workflows/ci.yml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "public: tests suitable for the self-contained public release suite",
+    "private: tests requiring separately authorized native projects",
 ]

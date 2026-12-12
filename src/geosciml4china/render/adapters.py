@@ -144,15 +144,22 @@ def adapt_site_observations(features: list[dict]) -> tuple[gpd.GeoDataFrame, dic
             dip = float(p.get("observedValue") or 0.0)
         except (TypeError, ValueError):
             dip, bad_val = 0.0, bad_val + 1
+        sem = str(p["sem_type"]) if p.get("sem_type") else None
+        linear = (p.get("structure_kind") == "lineation"
+                  or p.get("observedProperty") == "linear orientation")
+        if linear and p.get("trend") not in (None, ""):
+            dip_az = float(p["trend"]) % 360.0
+        else:
+            dip_az = ((90.0 - rot) % 360.0 if linear else (rot + 90.0) % 360.0)
         rows.append({
             # 2026-10-03 渲染完全基于地质语义：测量契约字段更名（脱离
             # MapGIS 字段名）——GZBBAB→strike_az（走向）、GZBBAC→dip_az
             # （倾向）、GZBBAD→dip（倾角）；渲染器旧名回退保留（遗留）
             "strike_az": rot,
-            "dip_az": float((rot + 90.0) % 360.0),
+            "dip_az": float(dip_az),
             "dip": dip,
             "GZBBGA": str(p.get("genericSymbolizer") or ""),
-            "sem_type": (str(p["sem_type"]) if p.get("sem_type") else None),
+            "sem_type": sem,
             "obs_id": feature_id(p.get("identifier_value") or ""),
             "label": p.get("label"),
             "geometry": shape(feat["geometry"]),
@@ -197,6 +204,7 @@ def adapt_folds(features: list[dict]) -> tuple[gpd.GeoDataFrame, dict]:
         sem = str(p.get("profile") or p.get("genericSymbolizer") or "")
         rows.append({
             "fold_class": sem if sem in ("syncline", "anticline") else "",
+            "feature_id": p.get("identifier_value") or p.get("label"),
             "name": p.get("label"),
             "geometry": shape(feat["geometry"]),
         })

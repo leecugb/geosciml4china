@@ -1,289 +1,343 @@
 # geosciml4china
 
-[![PyPI version](https://img.shields.io/pypi/v/geosciml4china)](https://pypi.org/project/geosciml4china/)
-[![Python](https://img.shields.io/pypi/pyversions/geosciml4china)](https://pypi.org/project/geosciml4china/)
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
-[![CI](https://github.com/leecugb/geosciml4china/actions/workflows/ci.yml/badge.svg)](https://github.com/leecugb/geosciml4china/actions)
+Auditable conversion of legacy Chinese MapGIS geological maps to GeoSciML 4.1,
+lightweight GeoJSON products, semantic cartography and verification evidence.
 
-**Self-supporting geological-semantics calibration and GeoSciML 4.1 interoperability for China's 1:250,000 regional geological map sheets.**
+The package does more than change file formats. Native codes, graphics,
+annotations and geological context can disagree, and visually associated
+features may have no explicit data-level relation. geosciml4china separates
+native-evidence parsing from geological interpretation, retains uncertainty and
+counterevidence, and converts through a frozen, sheet-specific codebook without
+modifying native MapGIS inputs.
 
-`geosciml4china` turns a legacy MapGIS project folder into trustworthy, confidence-graded geological semantics: **MapGIS → L0 GeoJSON → self-supporting semantic calibration → semantic L1 GeoJSON → GeoSciML 4.1 → semantics-driven rendering**, with every stage machine-verifiable (scope ruling 2026-09-29: input = the MapGIS project document folder).
+## Core contract
 
-![Full-sheet render of the bundled testdata end-to-end case (scale-anchored canvas at true 1:250,000 map scale)](docs/images/td_geosciml_render.png)
+**Native graphics are the first information source for semantic interpretation.**
 
-*Full-sheet render of the bundled [testdata end-to-end case](data/testdata_mapgis/README.md): calibrated strata polygons in DZ/T 0179-2025 colors, geological boundaries, fault lines with decorations and fault attitude measurement points (a–b–a composite semantics). The canvas is scale-anchored (≈31.75 m per pixel at 1:250,000), so style dimensions — line widths, pattern tiles, symbols — are identical across sheets regardless of sheet extent.*
+`mapgis2shp` decodes native vectors and the original graphic libraries before
+host, code or prior-knowledge rules are evaluated. A resolved native form can
+support a direct `visual_semantics` decision. An unresolved form cannot acquire
+a concrete product type merely from its host unit or a `code_prior` suggestion.
+Review candidates remain available for audit, but their formal product is empty
+unless an independent admissible ruling resolves them.
 
-## The problem
-
-China's 1:250,000 geological map archives (729 map sheets covering the land area; Zuo et al., 2018) were digitized under a unified national code system (DZ/T 0179 symbology, DD2006-06 database specification), yet the *data* systematically deviates from the *specification*, and the dictionary needed to interpret the deviations is not publicly available. We observe four independent dimensions of drift:
-
-- **code values** — sheets introduce undocumented codes (e.g. Yingjisha J43C002003: four new fault codes on 83/289 segments, 29% of that sheet's faults);
-- **sub-number double meanings** — sub-type 1894 means *fault dip direction* on Kurgan but *fold auxiliary* on Yingjisha;
-- **reversed angle conventions** — 1894 uses a 0° convention, 1851 a 180° convention;
-- **category renaming** — the same point class appears under different names across sheets.
-
-The specification layer is uniform, the data layer is divergent, and the dictionary is missing. Schema matching assumes two formal specifications; map QA checks geometry only; conversion implementations assume the codes are already meaningful. International practice treats legacy-map → standard-vocabulary mapping as manual labor (USGS GeMS translation guidance, NGMDB OF 2010-1335, OneGeology portrayal cookbook). To our knowledge, **automatic semantic recovery of legacy map codes without the dictionary** is not addressed by any of these lines of work — including recent knowledge-graph efforts over Chinese vector maps, which all start from known field meanings (Qiu et al., 2024; Duan et al., 2024). Every sheet therefore carries a calibration debt that cannot be discharged by lookup, only by evidence from the map itself.
-
-## The approach: self-supporting semantic calibration
-
-Calibration proceeds from the map's own evidence — geometric invariants, spatial topology, and cross-channel corroboration — under four governing principles:
-
-1. **Generalization** — rule code has zero sheet-specific branches; sheet-specific values (character distances, exemptions, code-semantics registries) live in sheet profiles and registries. New sheets onboard with a single zero-injection census command (`g4c probe`).
-2. **MLE voting** — code semantics are assigned by a maximum-likelihood vote (code prior 3 / name 2 / signature 2 / kinematics 2 / dip 1 / auxiliary points 2 / cover 2; ties go to the prior; <2 votes fall back to the generic class).
-3. **Pipeline integrity** — fallback mechanisms keep the chain running (unresolvable codes → general fault + detailed archive).
-4. **Contradiction preservation** — evidence conflicts never auto-rewrite codes; they are registered pending human adjudication, and adjudications take effect through an overrides layer while the original vectors remain untouched.
-
-The calibration is organized in **three levels**: L1 segment-level self-supporting calibration (per-feature MLE over geometric evidence and priors) → L2 code-level global MLE mapping (full-sheet code→semantics tables, editable through a modify-reconvert loop) → L3 table-driven conversion (GeoSciML built strictly from the mapping tables). Structural×kinematic compatibility is declared as an **abstract consistency constraint** (reverse↔compressive, normal↔extensional, strike-slip↔sense; generic/uncertain elements are neutral; composite faults are consistent when any component matches) — a semantic-level relation that is sheet-invariant, with code-value differences carried by per-sheet registries. Every verdict carries a confidence grade from the unified S×I×F framework (source tier × evidence independence × fit; bands: consistent / suspect / conflict / unassessed), which gates rendering and GeoSciML consumption. Closed-loop adjudication also repairs encoding defects of the data itself — discovered, attributed, ruled, applied via the overrides layer, and re-checked.
-
-## Evidence
-
-**Generalization — four zero-injection projects** (D:/11, D:/22, D:/33, D:/testdata; onboarded by census only, no external calibration), all verified 2026-10-05:
-
-| project | units | polygon MFs | contacts | fault segments | GeoSciML members | verify | render mirror |
-|---|---|---|---|---|---|---|---|
-| y1 (D:/11) | 57 | 713 | 1318 | 310 | 4738 | 29/29 | 7/7 |
-| y2 (D:/22) | 95 | 808 | 1199 | 289 | 4357 | 29/29 | 7/7 |
-| y3 (D:/33) | 58 | 543 | 734 | 341 | 3744 | 29/29 | 7/7 |
-| td (D:/testdata) | 20 | 107 | 143 | 52 | 575 | 29/29 | 7/7 |
-
-Invariants across all four: zero pending codes, zero nil faultType, zero XSD errors, cartographic-contradiction overlay hits equal the verify contradiction-banner counts (19/14/35/0), strike-slip hook side-violations zero, attitude-pair orthogonality deviations zero.
-
-**Error correction as a product** — on D:/11, 59 of 2222 boundary segments (2.7%) are registered as code–prior conflicts (e.g. the Quaternary-boundary code used on bedrock–bedrock contacts, 42 segments) and held for human adjudication; blank-code polygons and zero-length boundaries are excluded from the GeoSciML output with the source untouched; on aoyiyayilake, 48 intrusive polygons with Cyrillic/math-symbol variants of Greek prefixes (г/∑ for γ/σ) are resolved through the attribute-first lithology channel.
-
-**Full-sheet calibration on Kurgan (J43C001002)**: 2222 boundary segments, 310 fault segments, 299 fault aux points, 305 attitudes, 78=78 annotation pairing — all verified at full scale.
-
-**External anchor**: the calibrated layer set is 100% consistent with the official 《成矿地质背景研究数据模型》 data-model system (Zuo et al., 2018, *Geology in China* 45(S1):1–26, doi:10.12029/gc2018Z101).
-
-**Knowledge generation, not only correction**: on Yingjisha, the discriminator generated a testable semantic hypothesis for an unregistered code (code 03 ↔ GZELD=102, a perfect 38:38 one-to-one correspondence, consistent with a normal fault).
-
-**GeoSciML compliance**: output validates against the official `geoSciMLExtension.xsd` plus 29 business assertions on every calibrated sheet; per-sheet element-level source–target reconciliation; Lite views emitted.
-
-**Rendering fidelity**: the semantics-driven render is reconciled against the L1 mirror (C1–C7 checks: counts, geometry multisets at 1e-12, color re-derivation, attitude angles, semantic distributions, measurement-point foot-of-perpendicular).
-
-**Regression suite**: 53 tests — 46 pure-logic unit tests (kin-consistency truth tables, fault-name priority, GZELD priors, era-suffix stripping, intrusive name-first channel, color-library loading; run in CI against the minimal PyPI stack) plus a 7-test end-to-end audit over the bundled raw MapGIS test data.
-
-## Pipeline
-
-The pipeline is organized as **three orthogonal interfaces** (2026-10-06); each is independently runnable and its input/output contract is one artefact:
-
-1. **`g4c prepare`** — file-completeness check (11-file contract) → MapGIS→L0 conversion (incremental skip when L0 is newer) → nine-domain self-supporting calibration (two-phase materialization) → gap report → **emits the codebook** (`codebook_<key>.json`, the reconstructed dictionary; user-editable, edits preserved across regeneration).
-2. **`g4c convert`** — GeoSciML conversion **built on the codebook**: stylegen (semantics + DZ/T 0179-2025 colour library) → build (GML + Lite views + pending register) → verify (XSD + 29 assertions; `--accept-portrait` locks the first-run portrait).
-3. **`g4c render`** — semantics-driven rendering with C1–C7 L1-mirror reconciliation (1–99 percentile crop by default, scale-anchored canvas at true 1:250,000 map scale, overlays).
-
-`g4c pipeline` composes the three in order (backward-compatible flags). Typical loops: edit the codebook → `g4c convert`; change styles → `g4c render`.
-
-- **Calibration** (`geosciml4china.calibrate`): nine domains — boundaries (GZBD, adaptive 40/100/250 m flanking-unit probes), fault entity grouping, fault aux-point chains (a–b/a–b–a patterns, strike-slip hook pairs), fault-contact activity audit, fault kinematics (GZEEB, with GZELD global kinematic priors 101 compressive / 102 extensional / 103 dextral / 104 sinistral), attitudes (strike⊥dip hard invariant), fossils/mud volcanoes, folds, inferred faults. Prior library driven (Xinjiang regional contact-relationship priors = dual-source highest-knowledge base, shipped as package data).
-- **Conversion** (`geosciml4china.convert`): six feature classes (GeologicUnit / MappedFeature / Contact / ShearDisplacementStructure / Foliation / Fold + fault attitude measurement points); specimens live in the official portrayal view because the GeoSciML 4.1 Sampling package is unpublished.
-- **Styles** (`geosciml4china.render.stylegen` / `stylegen_fault`): GeoSciML semantics + DZ/T 0179-2025 color library → rendering styles; sheet adjudications frozen in an overrides layer (generated defaults < adjudication layer).
-- **Rendering** (`geosciml4china.render`): thin adapters reusing the pymapgis rendering pipeline; strike-slip end hooks, fault attitude symbols, fold symbols, cartographic-contradiction overlays.
-- **Verification** (`g4c verify`): XSD + 29 assertions, with per-sheet EXPECT portraits locking the empirical baselines.
-
-## The codebook
-
-The codebook is the semantic hub between interface 1 and interface 2 — the reconstructed dictionary of the sheet. `g4c prepare` emits `codebook_<key>.json` in the sheet root:
-
-```json
-{
-  "codebook": "geosciml4china/codebook/v1",
-  "sheet": "mykey",
-  "codes": {
-    "GZEEB": {
-      "16": {"semantic": "断层泛称", "source": "MLE无族义(泛称)", "segs": 5,
-             "user_semantic": "", "user_note": ""}
-    },
-    "GZBD": { "…": "…" },
-    "GZELD": { "…": "…" }
-  }
-}
+```text
+Authorized MapGIS working copy + SLIB
+  → native vector, style, annotation and relation decoding
+  → evidence and consistency evaluation
+  → immutable DecisionRecords
+  → frozen codebook decision_products
+  → GeoSciML 4.1 + nine Lite views
+  → semantic rendering and verification
 ```
 
-**Users may edit the codebook** — it is the human adjudication surface. Write your ruling into `user_semantic` / `user_note`, then rebuild only interface 2 (no calibration rerun):
+Operational verification, pixel comparison, hash equality and dual-root replay
+are engineering evidence. They are not independent proof of geological truth,
+universal generalization or inter-rater reliability.
+
+## What the package provides
+
+- Python `>=3.10`, a `src`-layout package and the `g4c` command-line interface.
+- Eleven-layer native MapGIS projects, plus optional `LDZOFBB098.WL`.
+- Native-to-L0 conversion and semantically materialized L1 products.
+- Native-first visual semantics for line styles, subgraph geometry, rotations,
+  annotations and composite spatial relationships.
+- Planar attitudes through `Foliation` and graphic-resolved linear attitudes,
+  including fold-hinge measurements, through `Lineation` with `trend/plunge`.
+- Immutable feature-level DecisionRecords for supported GZBD, GZEEB and GZBBGA
+  domains, with explicit `resolved`, `review` and `unresolved` states.
+- A sheet-specific codebook as the sole semantic conversion bridge.
+- Deterministic inheritance for missing or conflicting evidence, while keeping
+  inherited products outside MLE calibration and direct segment evidence.
+- GeoSciML 4.1 GML and nine Lite GeoJSON views with product-basis, evidence-state,
+  conflict and DecisionRecord-hash provenance.
+- Role-aware geological-unit age resolution using native code, terminal era,
+  unit name and layer role instead of unsafe code-prefix-only interpretation.
+- DZ/T 0179 semantic styling, semantic rendering, readback and L1 mirror checks.
+- Content-hash epochs linking inputs, calibration, codebooks, GML/Lite, styles
+  and verification reports.
+- Optional isolated MapGIS working-copy editing through PySide6 and MapLibre.
+- Evaluation interfaces that keep operational accounting separate from
+  independently labelled evaluation.
+
+## Install
+
+From the source directory containing `pyproject.toml`:
 
 ```bash
-# edit codebook_mykey.json, then:
-g4c convert --sheet mykey          # conversion picks the edit up immediately
-g4c verify --sheet mykey           # warns if the codebook is newer than the GML
+python -m pip install .
+g4c --version
+g4c data
 ```
 
-Resolution authority: **sheet registry > user edits > global priors > calibrated votes > generic fallback**. User edits are preserved when the codebook is regenerated by a later `g4c prepare` run (registry entries outrank user fields by design). Regenerate or inspect with `g4c codebook --sheet mykey`. Conversion and rendering are fully GeoSciML-semantics-driven downstream of the codebook — no MapGIS code survives into the GML (semantic identifiers only, zero MapGIS primitive ids).
-
-## Dependencies
-
-geosciml4china depends on the **mapgis2shp** project — the same author's open-source package ([GitHub](https://github.com/leecugb/mapgis2shp), [PyPI](https://pypi.org/project/mapgis2shp/)) — which supplies the format layer: reverse-engineered readers for the closed MapGIS 6.x/67 binary vector formats. The dependency is structural, not optional.
-
-> **Stack note**: the PyPI `mapgis2shp` distribution currently ships the minimal reader stack. The full pipeline (L0 conversion, calibration, L1 materialization) additionally needs the `pymapgis.semantics` / `pymapgis.rendering` subpackages, available from the [pymapgis working tree](https://github.com/leecugb/mapgis2shp) (local install, see below). A PyPI installation alone runs `verify`, `render`-side machinery, and the pure-logic test suite; the pipeline stages report the missing stack on first use. Publishing the full stack on PyPI is the next release milestone.
-
-## Installation
+For development and testing:
 
 ```bash
-pip install geosciml4china            # from PyPI (minimal-stack mode, see note above)
+python -m pip install -e ".[test]"
+python -m pytest -q
 ```
 
-Full-stack local installation (all pipeline stages):
+`g4c data` validates required packaged XSD, CGI, DZ/T, ICS and fingerprint
+resources. A missing or unreadable required resource returns a nonzero status.
+The separate `mapgis2shp` dependency is imported as `pymapgis`.
+
+To install from a locally built wheel:
 
 ```bash
-pip install -e /path/to/mapgis2shp    # pymapgis full stack (semantics + rendering)
-pip install geosciml4china            # this package
+python -m pip install ./geosciml4china-VERSION-py3-none-any.whl
+g4c --version
+g4c data
 ```
 
-## Quick start (zero-injection onboarding)
+## Quickstart without private data
+
+The public example generates a synthetic 11-layer project at runtime:
 
 ```bash
-g4c probe --root D:/my-sheet --key mykey --register   # census from the sheet's own data + registration
-g4c prepare --sheet mykey                             # interface 1: completeness + calibration → codebook
-# (optional) edit codebook_mykey.json — your adjudications
-g4c convert --sheet mykey --accept-portrait           # interface 2: codebook-based GeoSciML conversion
-g4c render --sheet mykey                              # interface 3: GeoSciML-semantic rendering
+python examples/public_smoke.py
 ```
 
-Python API equivalent (see [`examples/01_onboard_and_run.py`](examples/01_onboard_and_run.py)):
-
-```python
-from geosciml4china import onboard
-from geosciml4china.pipeline import prepare, convert, render_stage
-
-onboard("D:/my-sheet", "mykey", title="My sheet")
-prepare("mykey")      # emits codebook_mykey.json
-convert("mykey")      # builds GML + Lite from the codebook
-render_stage("mykey") # renders from GeoSciML semantics
-```
-
-## Reproducible test cases
-
-**End-to-end over raw MapGIS files** — the repository ships 11 raw MapGIS vectors
-([`data/testdata_mapgis/`](data/testdata_mapgis/README.md)) plus a pytest audit
-([`tests/test_td_project_audit.py`](tests/test_td_project_audit.py)) that copies
-them to a temp project, registers a sheet, runs the full chain, and asserts the
-29-assertion pass plus key generalization invariants (blank-code exclusion,
-zero-length boundary exclusion, kin-consistency registration, probe census):
+To retain the generated project and products, provide a new empty directory:
 
 ```bash
-pytest tests/           # 53 tests; the end-to-end module needs the pymapgis full stack
+python examples/public_smoke.py --output /new/empty/public-demo
 ```
 
-**Published L0 of the jws test case (Kurgan sheet J43C001002)** —
-[`data/jws_l0_geojson/`](data/jws_l0_geojson/) holds the L0 GeoJSON of the
-11-file preflight contract (EPSG:4326) converted from a working copy of the
-Kurgan sheet; see [its README](data/jws_l0_geojson/README.md) for the file
-catalogue and provenance. Register the sheet (e.g. via `~/.geosciml4china.toml`:
+The expected final engineering report is `PASS 32 / WARN 0 / FAIL 0`, with
+unchanged native hashes. This is a smoke test, not an independent geological
+benchmark.
+
+Run the two-root public replay:
+
+```bash
+python tools/replay_public.py --output /new/empty/public-replay
+```
+
+The replay compares DecisionRecords, store hashes, codebook semantics and
+products, GML, every Lite view, explicit core CSVs and native hashes. Timestamped
+metadata and epoch identifiers are compared by their declared semantics rather
+than assumed to be byte-identical.
+
+See [the public quickstart](docs/public_quickstart.md) for the complete contract.
+
+## Configure an authorized project
+
+Never use the original native directory as an output workspace. Copy authorized
+inputs into a new isolated root and register that root explicitly.
+
+```text
+G4C_ROOT_MYSHEET=/path/to/isolated/working/copy
+```
+
+The environment variable has highest priority. For persistent configuration,
+use `geosciml4china.toml` in the project directory or `~/.geosciml4china.toml`:
 
 ```toml
-[sheets.jws]
-root = "D:/jws"
-code = "J43C001002"
-title = "Kurgan sheet copy (J43C001002) full-pipeline test"
-expected_units = 57
-expected_polygon_dist = { "LDZOFBB001.WP" = 608, "LDZOFBB002.WP" = 10, "LDZOFBB003.WP" = 46, "LDZOFBB004.WP" = 49 }
-lite_expect_counts = [713, 1316, 310, 305]
-aux_pairs_csv = "fault_aux_number_1894_pairs.csv"
-aux_assoc_csv = "fault_aux_jws.csv"
-aux_triplets_csv = "_fault_triplets_jws.csv"
-calibration_csv = "_gzbd_calibration_report.csv"
+[sheets.mysheet]
+code = "YOUR-SHEET-CODE"
+title = "Your authorized map sheet"
+root = "./isolated-working-copy"
 ```
 
-then run the chain and expect 29/29 assertions and mirror checks C1–C7:
+A relative root is resolved from the directory containing the TOML file. A
+present but malformed or unreadable TOML file is an error. Python 3.10 uses the
+declared `tomli` dependency; later versions use `tomllib`.
+
+### Native input contract
+
+| File | Theme | Presence |
+|---|---|---|
+| `LDZOFBB001.WP` | Sedimentary units | CORE |
+| `LDZOFBA002.WL` | Geological boundaries | CORE |
+| `LDZOFBA003.WL` | Faults | CORE |
+| `LDZOFBB099.WT` | Annotations and auxiliary points | CORE |
+| `LDZOFBA016.WT` | Attitude observations | CORE |
+| `LDZOFBB002.WP` | Volcanic units | CONDITIONAL |
+| `LDZOFBB003.WP` | Intrusive units | CONDITIONAL |
+| `LDZOFBB004.WP` | Metamorphic units | CONDITIONAL |
+| `LDLYAAE002.WP` | Water polygons | CONDITIONAL |
+| `LDLYAAE001.WL` | Water lines | CONDITIONAL |
+| `LDZOFBA005.WL` | Fold axes | CONDITIONAL |
+
+`LDZOFBB098.WL` is an optional semantic extension, not a twelfth mandatory base
+layer. Conditional absence is declared explicitly and cannot silently activate
+stale products. Native files, original graphic parameters and SLIB remain
+read-only. Adjudications are versioned overlays, not edits to native inputs.
+
+## Prepare, convert and render
 
 ```bash
-g4c check --sheet jws      # preflight: 11-file contract
-g4c pipeline --sheet jws   # MapGIS → L0 → calibrate → L1 → styles → GML → verify → render
+g4c prepare --sheet mysheet
+g4c convert --sheet mysheet
+g4c render  --sheet mysheet
 ```
 
-## Sheet projects
-
-A sheet project is a directory (sheet root) that by convention holds
-`geojson/L1/` (semantic calibration layer), `output/geosciml/` (products),
-`data/` or root-level sheet vocabulary mappings and adjudication layers, and
-the MapGIS vector files. Four development sheets are registered in-package
-(kurgan, yingjisha, aoyiyayilake, bashkurgan).
-
-Third-party sheet registration (pick one):
-
-1. `g4c probe --root <path> --key <key> --register` (zero-injection census + registration);
-2. Environment variable: `G4C_ROOT_<KEY>=<sheet root>`;
-3. User config `./geosciml4china.toml` or `~/.geosciml4china.toml` (any Sheet field can be overridden);
-4. Code: `geosciml4china.sheets.register_sheet(Sheet(...))`.
-
-## CLI
+Or use the orchestrated form:
 
 ```bash
-# three interfaces (2026-10-06)
-g4c probe --root D:/sheet --key s1 [--register]    # zero-injection onboarding census
-g4c prepare --sheet s1 [--skip-convert] [--skip-calibrate-stages]   # interface 1
-g4c convert --sheet s1 [--accept-portrait]         # interface 2 (codebook-based)
-g4c render --sheet s1 [--no-overlay] [--full-extent]   # interface 3
-g4c pipeline --sheet s1 [--skip-convert] [--skip-calibrate-stages] [--skip-render]
-                [--check-only] [--accept-portrait] [--no-pattern] [--dpi 200]
-g4c codebook --sheet s1                            # regenerate the codebook JSON
-
-g4c check --sheet s1                               # sheet preflight: 11-file completeness contract
-g4c sheets                                         # list registered sheets and resolved roots
-g4c data                                           # package-data paths and existence
-
-# domain-level commands (debug / stepwise)
-g4c calibrate-gzbd --sheet s1                      # boundary calibration (GZBD)
-g4c entities --sheet s1                            # fault entity grouping
-g4c auxchain --sheet s1                            # fault aux-point entity-chain discrimination
-g4c calibrate-fault-contact-activity --sheet s1    # fault-contact activity audit
-g4c calibrate-gzeeb --sheet s1                     # fault kinematics (GZEEB)
-g4c calibrate-attitudes --sheet s1                 # attitude types
-g4c calibrate-fossils --sheet s1                   # fossils / mud volcanoes
-g4c calibrate-folds --sheet s1                     # fold code semantics
-g4c calibrate-inferred-faults --sheet s1           # inferred-fault coverage audit
-g4c report-gaps --sheet s1                         # gap report with per-feature plots
-
-g4c stylegen --sheet s1 [--diff]                   # polygon style generation (semantics → styles, single source)
-g4c stylegen-fault --sheet s1                      # fault style generation
-g4c build --sheet s1 [--only gml|lite|pending] [--sample N]
-g4c verify --sheet s1 [--write-portrait] [--accept-portrait]   # XSD + business assertions
+g4c pipeline --sheet mysheet
 ```
 
-Pipeline order for stepwise debugging: **stylegen → build → verify** (the render
-auto-regenerates stale styles via the F3 guard; overlays are the production
-default, disable with `--no-overlay`).
+### Prepare
 
-## Related work
+Performs preflight, native-to-L0 conversion, relation assembly, geological
+interpretation, two-phase L1 materialization, gap reporting, codebook
+calibration, DecisionStore creation and source-quality accounting.
 
-- **Format layer**: the [mapgis2shp](https://github.com/leecugb/mapgis2shp) package (the same author's project, this project's foundation) reverse-engineers the closed MapGIS 6.x/67 binary formats; its geometry-fidelity paper is under review.
-- **Interoperability layer**: Xu et al. (2020, *Journal of Geology* 44(4):337–344) proposed a semantic-fusion mapping from Chinese data models to GeoSciML; the China Geological Survey has operated OneGeology China (64 sheets at 1:1,000,000, three-star service) and publishes GeoSciML 4.1 translations — these assume code meanings are already known.
-- **International digitizing standards** (USGS OF 96-291/98-219B/99-438; GeMS; Geoscience Australia GA3362; GSC M183-2-8247-2) document dictionaries, topology rules, and orientation conventions — the very conventions this package recovers from geometry — but take the dictionary's availability for granted. Their translation guidance (GeMS translation workflow, NGMDB OF 2010-1335, OneGeology portrayal cookbook) treats legacy-map → controlled-vocabulary mapping as manual labor; this package automates the semantic-decision layer and reduces the human role to contradiction adjudication.
-- **Recent map-semantics research** (Qiu et al., 2024, *Geological Review*; Duan et al., 2024, *Geology in China* 59(2):588–602) builds knowledge graphs and QA systems over vector maps from explicitly mapped dbf fields — again assuming known code semantics.
+The first portrait for a newly registered sheet must be reviewed explicitly.
+`--accept-portrait` is an intentional acceptance action, not a way to hide
+verification failures. Use `--skip-convert` only when reusing the current
+native-to-L0 step is deliberate.
 
-This package occupies the missing layer between them: dictionary-less semantic recovery of the codes themselves, with every recovered meaning graded by confidence and every contradiction preserved for human adjudication. The recovered invariants are not new to the digitizing standards; their use for semantic recovery without the dictionary is the contribution.
+### Convert
 
-## Boundary
+Consumes the frozen codebook without refitting it, generates styles, builds
+GeoSciML/Lite, runs structural and business verification, and issues an epoch.
+A present DecisionStore without its linked codebook fails closed. Public
+conversion also stops by default when the entire store is absent.
 
-- Calibration outputs are **semantic hypotheses with confidence bands**, not ground truth: the final rulings remain human, and the confidence band gates what rendering and GeoSciML may consume directly.
-- The method is validated on the production sheets (kurgan, yingjisha, aoyiyayilake, bashkurgan; plus working-copy projects jws/jwss/jwsss) and on four zero-injection projects (D:/11, D:/22, D:/33, D:/testdata) — all at 29/29 assertions and 7/7 render-mirror checks. The 729-sheet national extrapolation is an inference from the measured single-sheet calibration debts (29% unregistered fault codes on Yingjisha; 2.7% boundary-code conflict rate on D:/11) and awaits further sheets.
-- If the dictionary becomes available, the discriminator does not become obsolete — it degrades gracefully into a deviation-grading engine anchored on the dictionary.
-- Sheet data is not bundled (data-ownership avoidance); the published jws L0 test dataset and the raw-file test fixture are explicit owner-approved exceptions.
+A deliberately legacy project can opt into whole-store absence with
+`--allow-legacy-missing-decision-store`. This does not permit malformed,
+mismatched or partially missing records, and the result is not a current
+calibrated snapshot.
 
-## Namespace gate (A19)
+### Render
 
-Output identifiers currently use the placeholder domain
-`geosciml4china.example.org` (`NAMESPACE_FINAL=False`). When the official
-domain is decided, change the single constant in `convert/config.py`; the A19
-assertion fails the build while the placeholder string remains.
+Ordinary rendering produces a scoped preview and performs available L1 mirror
+checks. Formal GeoPDF output additionally requires an appropriate CRS, an
+explicitly confirmed scale, hash integrity and certification eligibility:
 
-## Package data (shipped with the package)
+```bash
+g4c render --sheet mysheet --geopdf \
+  --target-crs <APPROPRIATE-EPSG> \
+  --scale-denominator <CONFIRMED-DENOMINATOR> --confirm-scale
+```
 
-GeoSciML 4.1 official XSD tree (74 files, offline validation) · CGI vocabulary
-caches · DZ/T 0179-2025 color library and SVG pattern tiles · ICS 2020 time
-scale · GZBD/GZEEB/GZELD code-semantics registries · Xinjiang stratigraphic
-contact-relationship priors.
+A hash-valid epoch containing structural FAILs remains available for audit but
+cannot be certified. Formal GeoPDF rendering consumes epoch-current GML, Lite
+and styles read-only.
 
-## References
+## DecisionRecord and codebook
 
-- Zuo Qunchao, Ye Tianzhu, Feng Yanfang, Ge Zuo, Wang Yingchao. 2018. 中国陆域1∶25万分幅建造构造图空间数据库 [Spatial database of 1:250,000 map-sheet formation–structure maps covering China's land area]. *Geology in China* 45(S1): 1–26. doi:10.12029/gc2018Z101
-- Xu Yafeng, Hua Weihua, Li Yi. 2020. 面向GeoSciML的中国地质数据模型语义融合方法 [Semantic-fusion mapping from Chinese geological data models to GeoSciML]. *Journal of Geology* 44(4): 337–344
-- Qiu Qinjun et al. 2024. 多模态数据的地质图关联网络构建及知识服务 [Multi-modal data-driven geological map association networks and knowledge services]. *Geological Review* 70(2)
-- Duan Yuxi et al. 2024. Geological map-oriented knowledge graph construction and intelligent Q&A application. *Geology in China* 59(2): 588–602
-- USGS Open-File Report 96-291 / 98-219B / 99-438 (digital line-graph attribute dictionaries and look-up tables)
-- USGS GeMS (Geologic Map Schema) — ContactsAndFaults topology and digitizing-orientation conventions; translation guidance in the GeMS documentation
-- USGS NGMDB Open-File Report 2010-1335 (nonstandardized-vocabulary mapping workflow)
-- OneGeology GeoSciML portrayal cookbook (CB1)
-- Geoscience Australia GA3362 — composite feature-code decomposition rules
-- Geological Survey of Canada M183-2-8247-2 — subtype-controlled domain schema
+Each evaluated feature in a supported domain has an immutable record containing
+native identity, native/calibrated codes, candidates, evidence, semantic value
+or suggestion, status, source, relations, conflict references and a decision
+hash. Store identity and unique `(domain, feature_id)` keys are validated.
 
-## License
+- `resolved`: the declared evidence supports a terminal interpretation.
+- `review`: a suggestion may remain for adjudication, but it is not a reliable
+  terminal prediction. For GZBD and GZBBGA, its formal product semantic is empty.
+- `unresolved`: no reliable terminal semantic is assigned.
 
-Apache-2.0.
+The codebook is the sole conversion bridge. It can contain code-level empirical
+summaries and hash-linked feature products. Missing or conflicting evidence may
+inherit a defined product with explicit `codebook_fallback`, product basis and
+conflict metadata. Inherited products never become new MLE samples or direct
+segment evidence. Confidence is evidence-graded, not a calibrated probability
+of geological correctness.
+
+Counterevidence remains visible even when a name, hard gate, human ruling or
+codebook mapping controls the product. Inheritance conflict does not veto
+conversion, but it must remain available for confidence and source-quality
+review. Existing adjudications must not be reused as independent test truth
+without a leakage-free protocol.
+
+See [first visual semantics](docs/first_visual_semantics.md),
+[double-tick rotation](docs/double_tick_rotation.md),
+[line auxiliary rules](docs/line_auxiliary.md) and
+[reproducibility boundaries](docs/reproducibility.md).
+
+## Optional desktop application
+
+```bash
+python -m pip install -e ".[desktop]"
+g4c-desktop --project /path/to/isolated/project --slib /path/to/SLIB
+```
+
+The application edits an isolated MapGIS working copy while keeping the
+original source immutable. It provides project/layer/property editing, supported
+geometry and vertex editing, undo/redo, working-copy readback, MapGIS export and
+isolated prepare/convert jobs.
+
+Feature creation, deletion and reordering are restricted while calibration
+sidecars depend on native row numbers. Multi-part editing, polygons with holes,
+text WT editing, shared topology, full SLIB-equivalent rendering and external
+map upload are outside the current scope. The MapLibre preview is not a
+certified GeoPDF.
+
+See [the desktop guide](docs/desktop_app.md).
+
+## Evaluation API
+
+`geosciml4china.semantics.evaluation` separates operational accounting from
+independently labelled evaluation:
+
+```python
+from geosciml4china.semantics.evaluation import (
+    evaluate_selective_semantics,
+    operational_metrics,
+)
+
+run_metrics = operational_metrics(decision_records)
+result = evaluate_selective_semantics(decision_records, independent_gold)
+```
+
+The selective evaluator reports coverage, selective risk, resolved precision,
+abstention, exact match, a confusion matrix and per-record outcomes. Empty gold,
+duplicate decisions and missing decision keys fail closed. Review suggestions
+and unresolved records are not reliable terminal predictions.
+
+## Verification
+
+```bash
+python -m pytest -q
+```
+
+The current source lane reports **827 passed, 1 skipped, 0 failed**. The skip is
+`tests/test_td_project_audit.py:20`, caused by its non-materialized private
+integration fixture.
+
+The public required lane excludes that private integration module:
+
+```bash
+python -m pytest -q --ignore=tests/test_td_project_audit.py
+```
+
+Additional release checks cover clean wheel/sdist installation, `pip check`,
+CLI and package-data validation, the public example and two-root replay. These
+checks establish software and product-contract conformance only.
+
+## Source layout
+
+```text
+src/geosciml4china/
+  pipeline.py              prepare / convert / render orchestration
+  preflight.py             native-input and sheet-identity gates
+  calibrate/               native evidence, codebook and decisions
+  semantics/               L0/L1, orientation and evaluation
+  convert/                 GeoSciML, Lite, verification and epochs
+  render/                  semantic styling, rendering and mirror checks
+  desktop/                 optional isolated working-copy editor
+  testing/                 public synthetic fixture generation
+tests/                     unit, integration and product-contract tests
+examples/                  no-private-data public example
+tools/                     public replay and archival-build tools
+docs/                      public, desktop and reproducibility guides
+frontend/                  pinned frontend package metadata and lockfile
+.github/workflows/         public CI; no deployment step
+```
+
+Private survey projects, adjudication workspaces, expert workbooks, generated
+artifacts, native vectors, virtual environments, caches, `node_modules` and old
+build products are not part of the public source archive.
+
+## License and notices
+
+Original source code: [Apache License 2.0](LICENSE).
+
+Bundled scientific resources and third-party assets retain their original
+terms. See [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+before redistribution. Software verification does not grant rights over
+upstream schemas, vocabularies, standards-derived tables or regional data.
+
+Release procedures: [docs/release.md](docs/release.md).

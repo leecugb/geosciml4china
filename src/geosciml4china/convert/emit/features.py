@@ -14,6 +14,7 @@ from .xmlcore import (
     geom_from_geojson,
     gml_head,
     gsml_qty_range,
+    gsml_qty_range_pair,
     nil_ref,
     quote_uri,
     swe_category,
@@ -148,11 +149,18 @@ def emit_mapped_feature(mf: model.MappedFeatureRec) -> etree._Element:
 
 def emit_contact(c: model.ContactRec) -> etree._Element:
     el = E("gsmlb:Contact", **{"gml:id": c.gml_id})
-    desc = f"{c.sem_label}（{c.verdict}）"
+    display_label = c.sem_label or c.code
+    desc = f"{display_label}（{c.verdict}）"
+    if c.calibration_sem_label and c.calibration_sem_label != c.sem_label:
+        desc += f"（标定原标签：{c.calibration_sem_label}）"
     if c.younger_side:
         desc += f"（年轻侧 {c.younger_side}）"
     if c.pending_ref:
         desc += f"（contactType 待定 {c.pending_ref}）"
+    # 图形证据张力溯源注记（2026-11 图形集成审计）：登记不改码，
+    # 空串=无张力（正典幅零行为逐字节保持）
+    if c.note:
+        desc += f"；{c.note}"
     gml_head(el, desc, c.uri, [])
     w = SlotWriter(el, sequences.CONTACT, repeatable=sequences.REPEATABLE["GEOLOGIC_FEATURE"])
     w.add("observationMethod", _category_obs(c.observation_term, c.observation_label))
@@ -184,6 +192,15 @@ def emit_sds(f: model.FaultRec) -> etree._Element:
         w.add("faultType", xlink_ref("gsmlb:faultType", uri, lbl))
     else:
         w.add("faultType", nil_ref("gsmlb:faultType", "pending"))
+    if f.deformation_style:
+        # GeoSciML 4.1 native independent deformation axis.  A dedicated block
+        # also covers ductile structures without an attitude plane and avoids
+        # duplicating the term across multiple plane descriptions.
+        desc_el = E("gsmle:ShearDisplacementStructureDescription")
+        wd = SlotWriter(desc_el, sequences.SDS_DESCRIPTION)
+        uri, lbl = vocab.cgi_term("deformationstyle", f.deformation_style)
+        wd.add("deformationStyle", xlink_ref("gsmle:deformationStyle", uri, lbl))
+        w.add("stStructureDescription", E("gsmlb:stStructureDescription", desc_el))
     if f.planes:
         for plane in f.planes:
             desc_el = E("gsmle:ShearDisplacementStructureDescription")
@@ -194,7 +211,10 @@ def emit_sds(f: model.FaultRec) -> etree._Element:
             wp.add("convention", xlink_ref("gsmlb:convention", conv_uri, conv_lbl))
             wp.add("azimuth", E("gsmlb:azimuth", gsml_qty_range(plane.azimuth, "deg")))
             if plane.dip is not None:
-                wp.add("dip", E("gsmlb:dip", gsml_qty_range(plane.dip, "deg")))
+                wp.add("dip", E("gsmlb:dip",
+                                gsml_qty_range_pair(plane.dip, plane.dip_hi, "deg")
+                                if plane.dip_hi is not None
+                                else gsml_qty_range(plane.dip, "deg")))
             wd.add("planeOrientation", E("gsmle:planeOrientation", po))
             w.add("stStructureDescription", E("gsmlb:stStructureDescription", desc_el))
             # DisplacementValue 块（辅助点非实体原则 2026-09-26）：
@@ -224,8 +244,13 @@ def emit_sds(f: model.FaultRec) -> etree._Element:
 
 def emit_foliation(a: model.AttitudeRec) -> etree._Element:
     el = E("gsmlb:Foliation", **{"gml:id": a.gml_id})
-    desc = (f"{a.sem_type}（{a.azimuth:g}°∠{a.dip:g}°）" if a.dip is not None
-            else f"{a.sem_type}（{a.azimuth:g}°∠—倾角缺省）")
+    # 区间倾角（'2-3' 记法）描述如实出双值；单值/缺省保持原格式
+    if a.dip is not None and a.dip_hi is not None:
+        desc = f"{a.sem_type}（{a.azimuth:g}°∠{a.dip:g}–{a.dip_hi:g}°）"
+    elif a.dip is not None:
+        desc = f"{a.sem_type}（{a.azimuth:g}°∠{a.dip:g}°）"
+    else:
+        desc = f"{a.sem_type}（{a.azimuth:g}°∠—倾角缺省）"
     if a.note:
         desc += f"；{a.note}"
     gml_head(el, desc, a.uri, [])
@@ -254,12 +279,54 @@ def emit_foliation(a: model.AttitudeRec) -> etree._Element:
     wp.add("convention", xlink_ref("gsmlb:convention", conv_uri, conv_lbl))
     wp.add("azimuth", E("gsmlb:azimuth", gsml_qty_range(a.azimuth, "deg")))
     if a.dip is not None:
-        wp.add("dip", E("gsmlb:dip", gsml_qty_range(a.dip, "deg")))
+        # 区间倾角（build.py:568-570 既定设计落地，2026-11 P0-1 修复）：
+        # dip_hi 非 None → QuantityRange 双值（lower=dip, upper=dip_hi）；
+        # 否则维持单值 GSML_QuantityRange（lower=upper）
+        wp.add("dip", E("gsmlb:dip",
+                        gsml_qty_range_pair(a.dip, a.dip_hi, "deg")
+                        if a.dip_hi is not None
+                        else gsml_qty_range(a.dip, "deg")))
     if a.overturned:
         pol_uri, pol_lbl = vocab.cgi_term("planarpolaritycode", "overturned")
         wp.add("polarity", xlink_ref("gsmlb:polarity", pol_uri, pol_lbl))
     wd.add("orientation", E("gsmle:orientation", po))
     w.add("stFoliationDescription", E("gsmlb:stFoliationDescription", desc_el))
+    return el
+
+
+def emit_lineation(a: model.AttitudeRec) -> etree._Element:
+    """Emit a graphic-resolved linear attitude such as a fold hinge.
+
+    The geological label is retained in the description.  No foliation CGI term
+    is borrowed for a linear structure, and no unverified lineationType URI is
+    invented for the fold-hinge subclass.
+    """
+    el = E("gsmle:Lineation", **{"gml:id": a.gml_id})
+    if a.dip is not None and a.dip_hi is not None:
+        desc = f"{a.sem_type}（倾伏向{a.azimuth:.6f}°，倾伏角{a.dip:g}–{a.dip_hi:g}°）"
+    elif a.dip is not None:
+        desc = f"{a.sem_type}（倾伏向{a.azimuth:.6f}°，倾伏角{a.dip:g}°）"
+    else:
+        desc = f"{a.sem_type}（倾伏向{a.azimuth:.6f}°，倾伏角缺省）"
+    if a.note:
+        desc += f"；{a.note}"
+    gml_head(el, desc, a.uri, [])
+    w = SlotWriter(el, sequences.LINEATION, repeatable=sequences.REPEATABLE["GEOLOGIC_FEATURE"])
+    w.add("purpose", E("gsmlb:purpose", text="instance"))
+    if a.host_norm:
+        w.add("relatedFeature", E(
+            "gsmlb:relatedFeature",
+            href_=quote_uri(f"{config.BASE_URI}geologicunit/{a.host_norm}"),
+            title_=a.host_name or a.host_norm))
+    w.add("lineationType", nil_ref("gsmle:lineationType", "unknown"))
+    orientation = E("gsmlb:GSML_LinearOrientation")
+    wo = SlotWriter(orientation, sequences.LINEAR_ORIENTATION)
+    if a.dip is not None:
+        wo.add("plunge", E("gsmlb:plunge",
+                           gsml_qty_range_pair(a.dip, a.dip_hi, "deg")
+                           if a.dip_hi is not None else gsml_qty_range(a.dip, "deg")))
+    wo.add("trend", E("gsmlb:trend", gsml_qty_range(a.azimuth, "deg")))
+    w.add("orientation", E("gsmle:orientation", orientation))
     return el
 
 

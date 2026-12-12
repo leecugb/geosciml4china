@@ -23,8 +23,8 @@ import pandas as pd
 from shapely.geometry import LineString
 from shapely.ops import unary_union
 
-from pymapgis.rendering.pdf_writer import _unit_age_rank
-from pymapgis.semantics.profile import get_profile
+from geosciml4china.render.pdf_writer import _unit_age_rank
+from geosciml4china.semantics.profile import get_profile
 
 from ..sheets import get_sheet
 

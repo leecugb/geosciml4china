@@ -39,9 +39,9 @@ from shapely.strtree import STRtree
 # 极简读取器——rendering/semantics 子包未发布；缺席时绑定 None 使模块
 # import 安全，执行路径首用自然报错；完整栈在场行为不变）
 try:
-    from pymapgis.rendering.pdf_writer import (corrected_polygon_code,
+    from geosciml4china.render.pdf_writer import (corrected_polygon_code,
                                                load_polygon_overrides)
-    from pymapgis.semantics.profile import get_profile
+    from geosciml4china.semantics.profile import get_profile
 except ModuleNotFoundError:  # PyPI-minimal 环境
     corrected_polygon_code = load_polygon_overrides = get_profile = None
 
@@ -92,7 +92,7 @@ def calibrate_fossils(sheet_key: str, out_dir=None) -> dict:
             return gpd.read_file(p)
         src = sh.root / name
         if src.exists():
-            from pymapgis.semantics import load_source_layer
+            from geosciml4china.semantics import load_source_layer
             return load_source_layer(str(sh.root), name, graphic=False)
         return gpd.GeoDataFrame({"geometry": [], "QDUECC": []},
                                 crs="EPSG:4326")
@@ -228,7 +228,7 @@ def calibrate_fossils(sheet_key: str, out_dir=None) -> dict:
             r["confidence"] = min(r["confidence"], 0.6)
 
     # 影子置信度（统一框架 S×I×F，2026-09-27 裁定参数；旧列 confidence 不动）
-    from pymapgis.semantics.confidence import (check_classes, emit_columns,
+    from geosciml4china.semantics.confidence import (check_classes, emit_columns,
                                                evaluate, fit_from_residual)
     _FCLASS = {"HOST": ("宿主",), "REG": ("码义",), "ANG": ("角度",)}
     for r in rows:

@@ -215,6 +215,7 @@ def earn_aux_codes(sh, aux_cat, chains_m, pm, user_reg, prof, log=print):
         if tick_fire:
             cv, devs = line_clean[0]
             tick_out.add(str(code))
+            conv_out[str(code)] = CONVENTIONS[cv]
             entries[str(code)] = _entry(
                 "tick_variant", "1281", cv, n, devs, d_med,
                 pair_rate=pair_rate)

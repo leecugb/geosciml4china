@@ -11,6 +11,13 @@
 置信带（S×I×F band）分布、覆盖率、pending/冲突引用；codebook_quality
 （各族码源分布、用户编辑数）；provenance（注册表/生成器/同批纪元）。
 
+图形库证据聚合（2026-11-16 图形证据集成配套，审计 F9）：各标定 CSV
+既有 graphic_* 列的状态/来源直方图、产状域 graphic_tension 计数与
+图形库语义张力登记册行转录、界线/断层冲突册中图形库证据异常条目计数
+——全部为机械汇总（value_counts/行拷贝），不重算语义、不引入新口径；
+直接几何证据（subgraph_geometry）与注册表/legacy 裸号票来源在
+by_source 分布中保持可区分。详见 docs/graphic_semantic_integration.md。
+
 CLI: g4c confidence --sheet K（重新生成 + 摘要）。
 """
 from __future__ import annotations
@@ -70,6 +77,80 @@ def _band_counts(df: pd.DataFrame) -> dict:
         if col in df.columns:
             return df[col].astype(str).value_counts().to_dict()
     return {}
+
+
+# ---------- 图形库证据机械聚合（2026-11-16，审计 F9 / 设计 P3-12） ----------
+# 纪律：只对既有列做 value_counts / 行拷贝，不重算语义、不引入新口径——
+# 本文件是只读统计档案，绝不做第四真值源（模块头三边界之②）。
+
+def _safe_int(value):
+    """anomaly 册 idx 列容错转 int（『码级』等聚合行保留字符串原样）。"""
+    try:
+        return int(float(str(value)))
+    except (TypeError, ValueError):
+        return str(value or "")
+
+
+def _graphic_archive(df: pd.DataFrame) -> dict | None:
+    """标定 CSV 既有 graphic_* 列的机械汇总（状态/来源直方图 + decisive 数）。
+
+    graphic_status 列缺席（pre-integration 陈旧件或该域未跑图形通道）
+    → None，调用方不显式建档（缺席本身由汇总口径外的横幅/文档说明）。
+    by_source 保持直接几何（subgraph_geometry）与注册表/legacy 裸号票
+    （linestyle_library_registry / *_legacy）来源可区分——证据分类学要求
+    直接几何与统计样式注册表永不混档（docs/graphic_semantic_integration.md
+    §3）。
+    """
+    if "graphic_status" not in df.columns:
+        return None
+    status = df["graphic_status"].astype(str)
+    out = {
+        "status": {k: int(v) for k, v in status.value_counts().items()},
+        "decisive": int((status == "resolved").sum()),
+    }
+    if "graphic_source" in df.columns:
+        out["by_source"] = {
+            k: int(v)
+            for k, v in df["graphic_source"].astype(str).value_counts().items()
+            if k and k.lower() not in ("nan", "none")
+        }
+    return out
+
+
+def _graphic_register_counts(path: Path) -> dict | None:
+    """冲突/异常登记册中图形库证据类条目的机械计数（不重算）。
+
+    登记规则名约定含『图形库』（图形库语义张力/图形库证据异常等——
+    设计 ANOM-9 修复项的登记入口）；册缺席、无 issue/rule 列或零命中
+    → None（休眠态，不建档）。
+    """
+    if not path.exists():
+        return None
+    try:
+        df = pd.read_csv(path, dtype=str)
+    except pd.errors.EmptyDataError:
+        return None
+    col = next((c for c in ("issue", "rule") if c in df.columns), None)
+    if col is None or not len(df):
+        return None
+    hit = df[df[col].astype(str).str.contains("图形库|图形证据", regex=True, na=False)]
+    if not len(hit):
+        return None
+    out: dict = {"register": path.name, "total": int(len(hit))}
+    if "status" in hit.columns:
+        out["by_status"] = {k: int(v) for k, v in
+                            hit["status"].astype(str).value_counts().items()}
+    return out
+
+
+def _attach_graphic(domain: dict, df: pd.DataFrame, register: Path) -> None:
+    """把 graphic_* 直方图与登记册计数挂到域档（均为可选通道）。"""
+    gfx = _graphic_archive(df)
+    if gfx is not None:
+        domain["graphic_evidence"] = gfx
+    reg = _graphic_register_counts(register)
+    if reg:
+        domain.setdefault("graphic_evidence", {})["register_counts"] = reg
 
 
 def _domain_csv(root: Path, verdict_col: str, pending_kw=(), fallback_kw=(),
@@ -156,6 +237,9 @@ def build_confidence(sheet_key: str, out_dir=None) -> dict:
                  "confidence": float(r.get("confidence_u") or 0)}
                 for _, r in sub.iterrows()
             ]
+        # 图形库证据机械聚合（界线域）：graphic_* 直方图 + 冲突册计数
+        _attach_graphic(domains["boundaries"], df,
+                        root / f"_gzbd_conflicts_{sheet_key}.csv")
 
     p = root / f"_gzeeb_calibration_{sheet_key}.csv"
     if p.exists():
@@ -185,6 +269,9 @@ def build_confidence(sheet_key: str, out_dir=None) -> dict:
                  "conf_band": str(r.get("conf_band_u") or "")}
                 for _, r in sub.iterrows()
             ]
+        # 图形库证据机械聚合（断层域）：graphic_* 直方图 + 冲突册计数
+        _attach_graphic(domains["faults"], df,
+                        root / f"_gzeeb_conflicts_{sheet_key}.csv")
 
     p = root / "_attitude_calibration.csv"
     if p.exists():
@@ -235,6 +322,36 @@ def build_confidence(sheet_key: str, out_dir=None) -> dict:
         if _tensions:
             conflicts["attitudes_semantic_tension"] = _tensions
             domains["attitudes"]["semantic_tensions"] = len(_tensions)
+        # 图形库证据机械聚合（产状域，审计 F9 / 设计 P3-12）：
+        # ① 既有 graphic_* 列直方图（状态/来源/decisive 数——直接几何
+        #    与注册表/legacy 裸号票来源分档，见 _graphic_archive 注释）；
+        # ② graphic_tension 非空行计数（标定 CSV 内既有张力注记列）；
+        # ③ _attitude_anomalies.csv 中 rule=图形库语义张力 的行逐条转录
+        #    （异常册为裁定入口，此处只读镜像，机械拷贝不改写）。
+        _attach_graphic(domains["attitudes"], _dfa,
+                        root / "_attitude_anomalies.csv")
+        _gfxa = domains["attitudes"].get("graphic_evidence")
+        if _gfxa is not None and "graphic_tension" in _dfa.columns:
+            _gtv = _dfa["graphic_tension"].fillna("").astype(str).str.strip()
+            _gfxa["tension_rows"] = int(
+                ((_gtv != "") & (_gtv.str.lower() != "nan")).sum())
+        _ap = root / "_attitude_anomalies.csv"
+        if _ap.exists():
+            try:
+                _adf3 = pd.read_csv(_ap, dtype=str)
+            except pd.errors.EmptyDataError:
+                _adf3 = pd.DataFrame()
+            if len(_adf3) and "rule" in _adf3.columns:
+                _gtr = _adf3[_adf3["rule"].astype(str) == "图形库语义张力"]
+                if len(_gtr):
+                    conflicts["attitudes_graphic_tension"] = [
+                        {"idx": _safe_int(r.get("idx")),
+                         "GZBBGA": str(r.get("gzbbga") or ""),
+                         "host_code": str(r.get("host") or ""),
+                         "rule": "图形库语义张力",
+                         "reason": str(r.get("reason") or "")}
+                        for _, r in _gtr.iterrows()
+                    ]
 
     p = root / f"_fossil_calibration_{sheet_key}.csv"
     if p.exists():
@@ -258,14 +375,19 @@ def build_confidence(sheet_key: str, out_dir=None) -> dict:
 
     p = root / f"_fold_calibration_{sheet_key}.csv"
     if p.exists():
-        # 褶皱=词表码义标定域（无段级证据通道，2026-10-03 裁定）——
-        # 置信带按设计缺席，显式标注而非留空
+        # 默认仍为词表码义先验；逐要素 human_ruling 单列，不伪装成码级
+        # 拟合或段级置信度，也不参与 MLE。
         df = pd.read_csv(p, dtype=str)
+        feature_rulings = (int((df["source"] == "human_ruling").sum())
+                           if "source" in df.columns else 0)
         domains["folds"] = {
             "total": int(len(df)),
             "verdicts": _vc(df, "verdict"),
-            "mode": "vocabulary_only",
-            "note": "词表码义标定域（无段级证据通道，置信带按设计缺席）",
+            "feature_rulings": feature_rulings,
+            "mode": ("vocabulary_plus_feature_rulings" if feature_rulings
+                     else "vocabulary_only"),
+            "note": ("词表码义先验+逐要素人工褶皱轴裁定；无码级MLE，"
+                     "要素裁定不回填同码其他要素"),
         }
 
     p = root / f"fault_aux_{sheet_key}.csv"
@@ -505,6 +627,13 @@ def summary(conf: dict) -> str:
         lines.append(f"  {dom}: total={d.get('total')}"
                      + (f" 覆盖率={cov}%" if cov is not None else "")
                      + (f" pending={d['pending']}" if d.get("pending") else ""))
+        gfx = d.get("graphic_evidence")
+        if isinstance(gfx, dict) and gfx.get("status"):
+            lines.append(f"    图形证据: {gfx['status']}"
+                         + (f"（decisive={gfx['decisive']}）"
+                            if gfx.get("decisive") else "")
+                         + (f"；登记册 {gfx['register_counts']['total']} 条"
+                            if gfx.get("register_counts") else ""))
     n_conf = sum(len(v) for v in conf.get("conflicts", {}).values())
     if n_conf:
         lines.append(f"  conflicts: {n_conf} 段矛盾冲突明细在档"

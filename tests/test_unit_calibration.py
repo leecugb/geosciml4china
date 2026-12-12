@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """标定/渲染纯逻辑单元测试（2026-10-05 完善测试第二轮）。
 
-CI 契约：本文件不依赖 pymapgis.semantics（PyPI 极简包缺席时同样运行）——
+CI 契约：本文件不依赖 geosciml4china.semantics（PyPI 极简包缺席时同样运行）——
 只测纯函数与包数据装载：一致性抽象约束 _kin_consistent、断层名性质优先
 name_sem、GZELD 全局先验、43/60 时代后缀剥离与跨时代均值、侵入岩名称
 直读通道、DZ/T 0179 色库装载。
@@ -108,14 +108,13 @@ def test_era_suffix_of_strips_non_ascii():
 
 
 def test_age_rank_fallback_chain(monkeypatch):
-    """时代级别兜底链：码解析 → 剥非 ASCII 前缀再解析（跨时代取均值，
-    2026-09-15 跨亚统均值裁定同构）→ 名称字段时代词。_unit_age_rank
-    monkeypatch 桩替——不依赖 pymapgis（CI 可跑）。"""
-    ranks = {"C": 600.0, "C1": 600.0, "P": 700.0, "O": 500.0, "D2": 550.0,
-             "T1": 800.0}
-    monkeypatch.setattr(gzbd, "_unit_age_rank",
+    """统一temporal单元解析：完整码／跨时代区间 → 尾部时代码 → 名称时代。
+    monkeypatch桩替——不依赖pymapgis（CI可跑）。"""
+    ranks = {"C": 600.0, "C1": 600.0, "P": 700.0, "O": 500.0, "D": 500.0,
+             "D2": 550.0, "T": 800.0, "T1": 800.0}
+    monkeypatch.setattr(gzbd._temporal, "unit_age_rank",
                         lambda code: ranks.get(str(code)))
-    monkeypatch.setattr(gzbd, "_era_from_name", lambda name: 999.0)
+    monkeypatch.setattr(gzbd._temporal, "era_from_name", lambda name: 999.0)
     assert gzbd._age_rank_of({"code": "гC-P", "name": ""}) == 650.0
     assert gzbd._age_rank_of({"code": "∑O-D2", "name": ""}) == 525.0
     assert gzbd._age_rank_of({"code": "γδT1", "name": ""}) == 800.0
@@ -162,14 +161,21 @@ def test_color_lib_loads_package_data():
 
 def test_version_matches_distribution():
     import geosciml4china
+    from geosciml4china._version import __version__ as source_version
     from importlib import metadata
+    from pathlib import Path
+    assert geosciml4china.__version__ == source_version
     try:
-        dist_v = metadata.version("geosciml4china")
+        dist = metadata.distribution("geosciml4china")
     except metadata.PackageNotFoundError:
         pytest.skip("geosciml4china 未安装为发行版（源码直跑）")
-    assert geosciml4china.__version__ == dist_v, (
-        f"__init__.__version__={geosciml4china.__version__} != "
-        f"发行版版本 {dist_v}——发布前必须同步")
+    dist_init = Path(str(dist.locate_file("geosciml4china/__init__.py"))).resolve()
+    current_init = Path(geosciml4china.__file__).resolve()
+    if dist_init != current_init:
+        return
+    assert geosciml4china.__version__ == dist.version, (
+        f"__version__={geosciml4china.__version__} != "
+        f"发行版版本 {dist.version}——发布前必须同步")
 
 
 # ---------- 比例尺锚定画布（2026-10-05 用户裁定「样式尺寸保持固定」） ----------

@@ -35,7 +35,7 @@ def circled(n: int) -> str:
 
 
 def assert_no_norm_collisions(norms) -> None:
-    """装载期守卫：单元 norm 撞保留前缀（c./fp./F\d+/纯数字）即 FAIL——
+    r"""装载期守卫：单元 norm 撞保留前缀（c./fp./F\d+/纯数字）即 FAIL——
     否则语义 id 会与产品内其他类 id 冲突。四幅实测零冲突。"""
     for nm in norms:
         if nm and _NORM_RE.match(nm):
@@ -124,15 +124,18 @@ def _norm_of(raw2norm, code: str) -> str:
 
 
 def polygon_mf_ids(polygons_gdf, raw2norm) -> list:
-    """与 gdf 行对齐的面元 MF feature_id（"norm.ord"；按 (norm, src_file)
-    组内行序计数）。raw2norm: QDUECC 原码 → 单元 norm。"""
+    """Polygon MF ids: ``norm.ordinal`` with sheet-wide per-unit numbering.
+
+    Ordinals are global within a normalized unit, not restarted per source
+    layer.  The same unit may legitimately occur in multiple WP layers; a
+    per-(unit, layer) counter duplicates gml:id and mappedfeature URIs.
+    """
     out = [None] * len(polygons_gdf)
     cnt = Counter()
     for i, (_, r) in enumerate(polygons_gdf.iterrows()):
         norm = _norm_of(raw2norm, str(r.get("QDUECC") or ""))
-        key = (norm, str(r.get("_src_file") or ""))
-        cnt[key] += 1
-        out[i] = f"{norm}.{cnt[key]}"
+        cnt[norm] += 1
+        out[i] = f"{norm}.{cnt[norm]}"
     return out
 
 

@@ -1,0 +1,530 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1008pt" height="864pt" viewBox="0 0 1008 864" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-10T23:39:42.219685</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.7, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 864 
+L 1008 864 
+L 1008 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="line2d_1">
+    <path d="M 98.179064 192.28654 
+L 211.135994 192.28654 
+" clip-path="url(#p4122e45dfc)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 154.657473 192.28654 
+L 154.657473 169.695199 
+" clip-path="url(#p4122e45dfc)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(122.317734 101.809406)">1245 · 地层产状</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(136.503281 112.68)">resolved</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="line2d_3">
+    <path d="M 331.099064 192.28654 
+L 444.055994 192.28654 
+" clip-path="url(#p14e95336b0)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_4">
+    <path d="M 387.577473 248.765062 
+L 387.577473 135.808019 
+" clip-path="url(#p14e95336b0)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(350.737734 101.809406)">1246 · 未注册形态</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(363.877031 112.68)">unresolved</text>
+   </g>
+  </g>
+  <g id="axes_3">
+   <g id="line2d_5">
+    <path d="M 564.019064 192.28654 
+L 676.975994 192.28654 
+" clip-path="url(#p6c1fd1d0d6)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_6">
+    <path d="M 620.497473 169.695199 
+L 620.497473 214.877994 
+" clip-path="url(#p6c1fd1d0d6)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_7">
+    <path d="M 616.177967 178.366942 
+L 620.497473 169.695199 
+L 620.528963 169.695199 
+L 624.848581 178.366942 
+" clip-path="url(#p6c1fd1d0d6)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(583.657734 101.809406)">1247 · 未注册形态</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(596.797031 112.68)">unresolved</text>
+   </g>
+  </g>
+  <g id="axes_4">
+   <g id="line2d_8">
+    <path d="M 860.322474 166.836335 
+L 864.642092 158.164592 
+L 864.673469 158.164592 
+L 868.993088 166.836335 
+" clip-path="url(#p55561f9a5f)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_9">
+    <path d="M 796.945385 192.045 
+L 909.814615 192.045 
+" clip-path="url(#p55561f9a5f)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_10">
+    <path d="M 842.093077 192.045 
+L 842.093077 205.791118 
+L 842.170054 206.662243 
+L 842.450872 207.526482 
+L 843.70722 209.702601 
+L 845.38852 211.570022 
+L 847.421408 213.046916 
+L 849.716942 214.068947 
+L 852.174782 214.591419 
+L 854.68759 214.591419 
+L 857.14543 214.068947 
+L 859.440965 213.046916 
+L 861.473853 211.570022 
+L 863.155153 209.702601 
+L 864.411613 207.526482 
+L 864.649203 206.795315 
+L 864.666923 205.791118 
+L 864.666923 158.184231 
+" clip-path="url(#p55561f9a5f)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(821.077734 101.809406)">1248 · 倒转层理</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(835.263281 112.68)">resolved</text>
+   </g>
+  </g>
+  <g id="axes_5">
+   <g id="line2d_11">
+    <path d="M 98.179064 379.464404 
+L 211.135994 379.464404 
+" clip-path="url(#pa8fa41963f)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_12">
+    <path d="M 98.179064 368.168677 
+L 211.135994 368.168677 
+" clip-path="url(#pa8fa41963f)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_13">
+    <path d="M 154.657473 368.168677 
+L 154.657473 345.577336 
+" clip-path="url(#pa8fa41963f)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(122.317734 283.339406)">1249 · 片理产状</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(136.503281 294.21)">resolved</text>
+   </g>
+  </g>
+  <g id="axes_6">
+   <g id="line2d_14">
+    <path d="M 387.577473 316.998959 
+L 387.577473 429.956003 
+" clip-path="url(#p9839b61de2)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_15">
+    <path d="M 330.842625 351.364028 
+L 359.385899 396.414315 
+L 387.585373 351.364028 
+L 415.784735 396.414315 
+L 443.640297 351.364028 
+" clip-path="url(#p9839b61de2)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_16">
+    <path d="M 380.598429 418.472461 
+L 387.578376 430.090317 
+L 387.804453 430.090317 
+L 394.784399 418.472461 
+" clip-path="url(#p9839b61de2)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(350.737734 283.339406)">1250 · 未注册形态</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(363.877031 294.21)">unresolved</text>
+   </g>
+  </g>
+  <g id="axes_7">
+   <g id="line2d_17">
+    <path d="M 563.815109 373.882343 
+L 569.22764 372.336034 
+L 573.50245 371.206326 
+L 578.869156 370.01375 
+L 585.428551 368.920499 
+L 588.50943 368.522973 
+L 592.385359 368.224773 
+L 596.957014 368.522973 
+L 601.429345 369.218586 
+L 604.720386 369.774467 
+L 609.073978 370.862865 
+L 613.42757 371.951263 
+L 620.441602 373.765185 
+L 624.311437 374.7327 
+L 628.181158 375.821098 
+L 632.292872 376.909496 
+L 635.319234 377.566846 
+L 639.592802 378.36201 
+L 644.065019 379.057623 
+L 648.636675 379.355823 
+L 652.512717 379.057623 
+L 655.593596 378.660097 
+L 662.152991 377.566846 
+L 667.519697 376.37427 
+L 671.794506 375.244675 
+L 677.206925 373.698253 
+" clip-path="url(#p3287897fb4)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_18">
+    <path d="M 620.441602 373.644302 
+L 613.669336 396.500434 
+" clip-path="url(#p3287897fb4)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(583.657734 283.339406)">1251 · 片麻理产状</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(602.343281 294.21)">resolved</text>
+   </g>
+  </g>
+  <g id="axes_8">
+   <g id="line2d_19">
+    <path d="M 796.685673 385.292293 
+L 909.787527 385.292293 
+" clip-path="url(#p32dc817399)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_20">
+    <path d="M 796.685673 362.671945 
+L 909.787527 362.671945 
+" clip-path="url(#p32dc817399)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_21">
+    <path d="M 841.926369 362.671945 
+L 841.926369 340.051597 
+" clip-path="url(#p32dc817399)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_22">
+    <path d="M 864.546717 362.671945 
+L 864.546717 340.051597 
+" clip-path="url(#p32dc817399)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(816.577734 283.339406)">1252 · 未注册形态</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(829.717031 294.21)">unresolved</text>
+   </g>
+  </g>
+  <g id="axes_9">
+   <g id="line2d_23">
+    <path d="M 97.925673 566.822293 
+L 211.027527 566.822293 
+" clip-path="url(#p0239431689)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_24">
+    <path d="M 154.476543 566.822293 
+L 154.476543 498.961136 
+" clip-path="url(#p0239431689)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_25">
+    <path d="M 147.257089 510.98216 
+L 154.476543 498.961136 
+L 154.476543 498.961136 
+L 154.488056 498.961136 
+L 154.488056 498.961136 
+L 161.70751 510.98216 
+" clip-path="url(#p0239431689)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_26">
+    <path d="M 211.156649 566.844077 
+L 210.352907 559.208248 
+L 206.257673 552.459458 
+L 201.511409 546.749855 
+L 192.407716 540.562138 
+L 183.024783 536.300873 
+L 172.001636 533.209159 
+L 162.12682 531.478197 
+L 148.567839 531.671993 
+L 136.406179 533.487608 
+L 126.158105 536.216334 
+L 118.321368 539.917768 
+L 112.293136 543.93659 
+L 108.676128 547.15167 
+L 105.059234 550.768677 
+L 101.040412 555.591241 
+L 98.629074 560.413917 
+L 98.227146 563.628997 
+L 98.227146 565.638408 
+L 99.030888 567.647819 
+L 101.040412 568.853488 
+L 103.853565 570.059157 
+L 107.470572 573.274237 
+L 110.685539 576.891132 
+L 112.695063 582.919365 
+L 115.106288 589.349525 
+L 119.12511 594.172201 
+L 124.349714 598.191023 
+L 131.583616 600.602361 
+L 137.611848 601.004176 
+L 144.84575 600.602361 
+L 158.107998 597.387281 
+L 174.183285 592.966532 
+L 186.239864 589.349525 
+L 195.081249 586.134445 
+L 202.717078 583.321292 
+L 206.257673 581.228583 
+L 209.147238 577.293059 
+L 210.754835 571.666641 
+L 211.156649 566.844077 
+" clip-path="url(#p0239431689)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(117.817734 464.869406)">1253 · 未注册形态</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(130.957031 475.74)">unresolved</text>
+   </g>
+  </g>
+  <g id="axes_10">
+   <g id="line2d_27">
+    <path d="M 331.109448 555.019897 
+L 443.974615 555.019897 
+" clip-path="url(#p4d2cf8f847)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_28">
+    <path d="M 376.255447 532.446841 
+L 376.255447 555.019897 
+" clip-path="url(#p4d2cf8f847)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_29">
+    <path d="M 398.828503 555.019897 
+L 398.828503 532.446841 
+" clip-path="url(#p4d2cf8f847)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(350.737734 464.869406)">1254 · 未注册形态</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(363.877031 475.74)">unresolved</text>
+   </g>
+  </g>
+  <g id="axes_11">
+   <g id="line2d_30">
+    <path d="M 609.175447 555.019897 
+L 620.462032 532.446841 
+L 631.748503 555.019897 
+L 609.175447 555.019897 
+" clip-path="url(#p4efd16b54a)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_31">
+    <path d="M 564.029448 555.019897 
+L 676.894615 555.019897 
+" clip-path="url(#p4efd16b54a)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(588.157734 464.869406)">1255 · 面理产状</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(602.343281 475.74)">resolved</text>
+   </g>
+  </g>
+  <g id="axes_12">
+   <g id="line2d_32">
+    <path d="M 816.070511 555.225883 
+L 909.968456 555.225883 
+" clip-path="url(#p4c2330ee58)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_33">
+    <path d="M 797.211192 545.808752 
+L 816.175028 564.570891 
+" clip-path="url(#p4c2330ee58)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_34">
+    <path d="M 797.211192 564.570891 
+L 816.175028 545.808752 
+" clip-path="url(#p4c2330ee58)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_35">
+    <path d="M 895.764766 548.694366 
+L 909.958298 555.215725 
+L 909.958298 555.210758 
+L 895.764766 561.732117 
+" clip-path="url(#p4c2330ee58)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(816.577734 464.869406)">1256 · 未注册形态</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(829.717031 475.74)">unresolved</text>
+   </g>
+  </g>
+  <g id="axes_13">
+   <g id="line2d_36">
+    <path d="M 117.310511 736.755883 
+L 143.299668 736.755883 
+" clip-path="url(#pa84a53d460)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_37">
+    <path d="M 98.451192 727.338752 
+L 117.415028 746.100891 
+" clip-path="url(#pa84a53d460)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_38">
+    <path d="M 98.451192 746.100891 
+L 117.415028 727.338752 
+" clip-path="url(#pa84a53d460)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_39">
+    <path d="M 197.004766 730.224366 
+L 211.198298 736.745725 
+L 211.198298 736.740758 
+L 197.004766 743.262117 
+" clip-path="url(#pa84a53d460)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_40">
+    <path d="M 154.424285 736.755883 
+L 180.126076 736.755883 
+" clip-path="url(#pa84a53d460)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_41">
+    <path d="M 191.634336 736.755883 
+L 211.208456 736.755883 
+" clip-path="url(#pa84a53d460)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(117.817734 646.399406)">1257 · 未注册形态</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(130.957031 657.27)">unresolved</text>
+   </g>
+  </g>
+  <g id="axes_14">
+   <g id="line2d_42">
+    <path d="M 331.109448 736.549897 
+L 443.974615 736.549897 
+" clip-path="url(#p3e810307c8)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_43">
+    <path d="M 376.255447 736.549897 
+L 387.542032 713.976841 
+L 398.828503 736.549897 
+" clip-path="url(#p3e810307c8)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(350.737734 646.399406)">1258 · 未注册形态</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(363.877031 657.27)">unresolved</text>
+   </g>
+  </g>
+  <g id="axes_15">
+   <g id="line2d_44">
+    <path d="M 664.770654 731.252154 
+L 677.067418 736.901936 
+L 677.067418 736.896067 
+L 659.99606 744.739688 
+L 660.007008 733.975237 
+L 660.007008 733.975237 
+L 660.011974 729.040932 
+L 659.99606 729.058314 
+L 664.770654 731.252154 
+" clip-path="url(#p7498367494)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_45">
+    <path d="M 564.142656 736.914238 
+L 677.079608 736.914238 
+" clip-path="url(#p7498367494)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(583.657734 646.399406)">1259 · 未注册形态</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(596.797031 657.27)">unresolved</text>
+   </g>
+  </g>
+  <g id="axes_16">
+   <g id="line2d_46">
+    <path d="M 881.331162 750.40482 
+L 909.59531 736.911981 
+L 909.59531 736.77112 
+L 881.331162 723.278281 
+L 881.331162 723.278281 
+L 881.331162 750.40482 
+" clip-path="url(#p51b731937b)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_47">
+    <path d="M 881.319762 742.395168 
+L 797.311758 742.395168 
+L 797.311758 731.144815 
+L 881.331162 731.144815 
+" clip-path="url(#p51b731937b)" style="fill: none; stroke: #191919; stroke-width: 1.35; stroke-linecap: square"/>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(816.577734 646.399406)">1260 · 未注册形态</text>
+    <text style="font-size: 9px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif" transform="translate(829.717031 657.27)">unresolved</text>
+   </g>
+  </g>
+  <g id="text_17">
+   <text style="font-weight: 700; font-size: 20px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif; text-anchor: middle" x="504" y="33.2675" transform="rotate(-0 504 33.2675)">1245–1260 原生产状符号几何审阅（不新增语义指派）</text>
+  </g>
+  <g id="text_18">
+   <text style="font-size: 10px; font-family: 'Microsoft YaHei', 'SimHei', 'Arial Unicode MS', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #666666" x="504" y="846.72" transform="rotate(-0 504 846.72)">所有符号均按原始点串绘制；未旋转、未改点、未按编号猜类型。劈理、裂隙和面理须另按几何与规范裁定。</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p4122e45dfc">
+   <rect x="81.255" y="118.68" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="p14e95336b0">
+   <rect x="314.175" y="118.68" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="p6c1fd1d0d6">
+   <rect x="547.095" y="118.68" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="p55561f9a5f">
+   <rect x="780.015" y="118.68" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="pa8fa41963f">
+   <rect x="81.255" y="300.21" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="p9839b61de2">
+   <rect x="314.175" y="300.21" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="p3287897fb4">
+   <rect x="547.095" y="300.21" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="p32dc817399">
+   <rect x="780.015" y="300.21" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="p0239431689">
+   <rect x="81.255" y="481.74" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="p4d2cf8f847">
+   <rect x="314.175" y="481.74" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="p4efd16b54a">
+   <rect x="547.095" y="481.74" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="p4c2330ee58">
+   <rect x="780.015" y="481.74" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="pa84a53d460">
+   <rect x="81.255" y="663.27" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="p3e810307c8">
+   <rect x="314.175" y="663.27" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="p7498367494">
+   <rect x="547.095" y="663.27" width="146.73" height="146.73"/>
+  </clipPath>
+  <clipPath id="p51b731937b">
+   <rect x="780.015" y="663.27" width="146.73" height="146.73"/>
+  </clipPath>
+ </defs>
+</svg>
