@@ -35,6 +35,7 @@ from pathlib import Path
 
 from ..data import DZT0179_COLOR_LIBRARY
 from ..sheets import get_sheet, list_sheets
+from .. import temporal
 
 LIB_PATH = DZT0179_COLOR_LIBRARY
 
@@ -583,22 +584,30 @@ def generate(sheet: str, lib: Lib | None = None,
     for u in units:
         nm = u.norm
         spec = StyleSpec(cls="unknown")
-        if nm.startswith("Q"):
+        if nm.startswith("Q") and u.role == "侵入岩":
+            # Magmatic age codes follow the rock prefix; never let an initial Q
+            # become Quaternary merely by lexicographic precedence.
+            resolved = temporal.resolve_unit_age({
+                "code": u.raw_code, "name": u.name, "layer_role": u.role})
+            if not resolved.conflict and resolved.span is not None and resolved.selected_code:
+                got = _intr_era_color("t6", resolved.selected_code, lib)
+                if got is not None:
+                    spec = StyleSpec(
+                        cls="intrusive", rgb=got[0],
+                        src=f"{got[1]}；角色/名称/尾部时代相容（{resolved.source}）")
+        if spec.rgb is None and nm.startswith("Q") and u.role != "侵入岩":
             spec = _quat_spec(nm, lib)
-        else:
-            # 岩性直读优先（2026-10-05 用户裁定「确定侵入岩岩性时优先
-            # 读取岩浆岩本身属性字段」）：名称岩性词通道先行，
-            # 希腊字母前缀解析兜底（г/∑ 误录变体不再落占位灰）
-            intr = None
-            if u.role == "侵入岩":
-                intr = _intr_name_spec(u.name, nm, lib) or _intr_spec(nm, lib)
+        if spec.rgb is None and u.role == "侵入岩":
+            # Name-first lithology and native prefix remain fallback channels,
+            # but an unresolved Q prefix must not fall back to Quaternary.
+            intr = _intr_name_spec(u.name, nm, lib) or _intr_spec(nm, lib)
             if intr is not None:
                 spec = intr
-            elif u.role == "变质岩":
-                meta = _meta_spec(nm, lib)
-                if meta is not None:
-                    spec = meta
-        if spec.rgb is None:
+        elif spec.rgb is None and u.role == "变质岩":
+            meta = _meta_spec(nm, lib)
+            if meta is not None:
+                spec = meta
+        if spec.rgb is None and not (nm.startswith("Q") and u.role == "侵入岩"):
             parsed = _strata_parse(nm)
             if parsed and parsed[3]:  # 跨系
                 code = parsed[3]

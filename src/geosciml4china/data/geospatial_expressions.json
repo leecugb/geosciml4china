@@ -1,0 +1,524 @@
+{
+  "schema": "geosciml4china/geospatial-expression-grammar/v1",
+  "date": "2026-12-11",
+  "purpose": "地质图解析的空间维度正则表达匹配：每个表达式绑定一种明确的地质语义。图元字母表 + 空间组合约束 + 语义标签 + 证据门槛。粗筛=结构匹配（字母表+组合规则），配准=几何求值（参数拟合）。先验知识（SLIB原生矢量+DZ/T 0179规则）驱动视觉语义匹配拟合并优化，是规范图片解析与geosciml4china管线的内在实质。",
+  "alphabet": {
+    "rail": "轨线（断层走向/接触线基准）：rhythm ∈ solid/dashed/dotted/wavy",
+    "tick": "短刺（上盘运动方向/产状倾向标记）：count ∈ 1/2，side ∈ above/below",
+    "arrow": "箭头（断层倾向/运动方向）：杆+翼，tip_side ∈ above/below，茎列连续",
+    "triangle": "实心三角（推覆齿/面理标记）：座轨，mode=0填充，指向",
+    "hook": "钩（走滑半箭头/原生238/239）：主杆∥走向，折刺朝外，dir ∈ left/right",
+    "circle": "圆（点符号锚点）：单圆/同心双圆，放射刺/内辐线",
+    "dot_chain": "点串（侧点/独立点线）：共线或共曲率圆点序列",
+    "fill_pattern": "面状填充花纹：空间周期图案，基元+周期排列+方向+密度",
+    "net_pattern": "专用网纹：叠加在底色上的周期图案，独立语义轴"
+  },
+  "operators": {
+    "attach(side)": "附着于轨线的上/下半平面（去弯曲后锚定最近轨线）",
+    "along(repeat)": "沿轨重复（周期节奏：点线/点划线/断线）",
+    "parallel(offset)": "平行偏移（双轨产状/剪切带/不整合副线）",
+    "coincident": "精确共线（断层接触/岩脉边界）",
+    "anchor(point)": "位置锚点（点符号/采样点）",
+    "opposing_pair": "两侧背向而指（走滑钩对）",
+    "same_side": "同侧（正断层短刺+箭头）",
+    "opposite_side": "异侧（逆断层短刺+箭头）",
+    "periodic_arrangement": "周期排列（regular_grid/staggered/random）",
+    "overlay": "叠加在底色上（花纹/网纹与底色分轴）"
+  },
+  "expressions": [
+    {
+      "id": "GEO-EXPR-NORMAL-FAULT",
+      "semantic": "正断层",
+      "certainty_axis": "实测（实线）/推测（虚线）",
+      "pattern": "rail(solid|dashed) + tick(2, side=S) + arrow(tip_side=S) 且 S 相同",
+      "constraints": {
+        "main_rhythm": [
+          "solid",
+          "dashed"
+        ],
+        "n_tick_groups": 2,
+        "tick_count_each": 2,
+        "n_arrows": 1,
+        "arrow_tick_relation": "same_side"
+      },
+      "native_linestyle_ref": "103|1（实线，短刺+箭头同+y侧）",
+      "ruling_ref": "T22-NORMAL-REVERSE-BRANCH（李士杰2026-12-11：箭头=倾向，短刺=上盘运动方向，同侧为正）",
+      "evidence_gate": "短刺与箭头同侧为硬语义闸；线宽级别独立分轴",
+      "tag": "正断层（双短刺与箭头同侧）"
+    },
+    {
+      "id": "GEO-EXPR-REVERSE-FAULT",
+      "semantic": "逆断层",
+      "certainty_axis": "实测（实线）/推测（虚线）",
+      "pattern": "rail(solid|dashed) + tick(2, side=S1) + arrow(tip_side=S2) 且 S1 ≠ S2",
+      "constraints": {
+        "main_rhythm": [
+          "solid",
+          "dashed"
+        ],
+        "n_tick_groups": 2,
+        "tick_count_each": 2,
+        "n_arrows": 1,
+        "arrow_tick_relation": "opposite_side"
+      },
+      "native_linestyle_ref": "104|4（短刺−y、箭头+y，Y镜像后短刺上侧、箭头向下）",
+      "ruling_ref": "T22-NORMAL-REVERSE-BRANCH（异侧为逆）",
+      "evidence_gate": "短刺与箭头异侧为硬语义闸；倾角重叠不双计为正逆独立证据",
+      "tag": "逆断层（双短刺与箭头异侧）"
+    },
+    {
+      "id": "GEO-EXPR-STRIKE-SLIP-SINISTRAL",
+      "semantic": "左行走滑断层（平推断层）",
+      "pattern": "rail(solid) + hook(above, dir=left) + hook(below, dir=right)，两侧背向而指",
+      "constraints": {
+        "main_rhythm": "solid",
+        "strike_slip_sense": "sinistral",
+        "lateral_features": "恰好上下各1个横向标志，dir相背",
+        "n_tick_groups": 0,
+        "n_triangles": 0,
+        "accompanying_dot_rails": 0
+      },
+      "native_linestyle_ref": "85|0（主线+上左238镜像钩+下右239钩，主杆∥走向、折刺朝外）",
+      "ruling_ref": "T22-STRIKE-SLIP-SENSE（平推断层=走滑断层，用钩线；左行 ⇔ m_along=−σ）",
+      "evidence_gate": "1397闭合三角形、1630复杂轮廓、垂直T形刺均非钩；主杆∥走向（PAR_DEG=10°）、折刺指向外侧为硬门槛",
+      "tag": "左行走滑断层（钩线背向而指）"
+    },
+    {
+      "id": "GEO-EXPR-BEDDING-ATTITUDE",
+      "semantic": "层理产状",
+      "pattern": "rail(solid) + tick(1, side=above)",
+      "constraints": {
+        "main_rhythm": "solid",
+        "n_rails": 1,
+        "n_tick_groups": 1,
+        "tick_count_each": 1,
+        "n_arrows": 0,
+        "n_triangles": 0
+      },
+      "native_subgraph_ref": "1245（单线+单短刺，strike_dip）",
+      "ruling_ref": "semantic_geometric_fit_pending_page_confirmation",
+      "evidence_gate": "单线单短刺；倾角数字35/50/60为独立注记，不参与几何",
+      "tag": "单线＋单短刺→层理/产状"
+    },
+    {
+      "id": "GEO-EXPR-SCHISTOSITY-ATTITUDE",
+      "semantic": "片理产状",
+      "pattern": "rail(solid)×2 parallel + tick(1, side=above)",
+      "constraints": {
+        "main_rhythm": "solid",
+        "n_rails": 2,
+        "n_tick_groups": 1,
+        "tick_count_each": 1,
+        "n_arrows": 0,
+        "n_triangles": 0
+      },
+      "native_subgraph_ref": "1249（双线+单短刺，double_strike_dip）",
+      "ruling_ref": "confirmed_by_ruling（李士杰2026-12-10裁定1249=片理）",
+      "evidence_gate": "双线+单短刺默认按片理",
+      "tag": "双线＋单短刺→片理"
+    },
+    {
+      "id": "GEO-EXPR-GNEISSIC-ATTITUDE",
+      "semantic": "片麻理产状",
+      "pattern": "rail(wavy) + tick(1, side=below)",
+      "constraints": {
+        "main_rhythm": [
+          "wavy",
+          "solid"
+        ],
+        "n_rails": 1,
+        "n_tick_groups": 1,
+        "tick_count_each": 1,
+        "n_arrows": 0,
+        "n_triangles": 0
+      },
+      "native_subgraph_ref": "1251（26顶点微幅波浪线+−y侧短刺，wavy_strike_dip）",
+      "ruling_ref": "semantic_geometric_fit_pending_page_confirmation",
+      "evidence_gate": "波浪轨+短刺；solid↔wavy为连续轨同族，由配准精排区分波形",
+      "tag": "波浪线＋单短刺→片麻理"
+    },
+    {
+      "id": "GEO-EXPR-CLEAVAGE-ATTITUDE",
+      "semantic": "劈理产状",
+      "pattern": "rail(solid)×2 parallel + tick(2, side=above)",
+      "constraints": {
+        "main_rhythm": "solid",
+        "n_rails": 2,
+        "n_tick_groups": 2,
+        "tick_count_each": 1,
+        "n_arrows": 0,
+        "n_triangles": 0
+      },
+      "native_subgraph_ref": "1252（双线+双短刺，double_strike_double_tick）",
+      "ruling_ref": "confirmed_by_ruling（李士杰2026-12-11裁定1252=劈理，指纹206ef125…）",
+      "evidence_gate": "双线+双短刺=劈理；生产分类器尚未放行，保持unresolved",
+      "tag": "双线＋双短刺→劈理"
+    },
+    {
+      "id": "GEO-EXPR-FISSURE-ATTITUDE",
+      "semantic": "裂隙产状",
+      "pattern": "rail(solid) + tick(2, side=above)",
+      "constraints": {
+        "main_rhythm": "solid",
+        "n_rails": 1,
+        "n_tick_groups": 2,
+        "tick_count_each": 1,
+        "n_arrows": 0,
+        "n_triangles": 0
+      },
+      "native_subgraph_ref": "1254（单线+双短刺，strike_double_tick）",
+      "ruling_ref": "confirmed_by_ruling（李士杰2026-12-11裁定1254=裂隙，指纹f2cf8913…）",
+      "evidence_gate": "单线+双短刺=裂隙；生产分类器尚未放行",
+      "tag": "单线＋双短刺→裂隙"
+    },
+    {
+      "id": "GEO-EXPR-FOLIATION-ATTITUDE",
+      "semantic": "面理产状",
+      "pattern": "rail(solid) + triangle(filled, seated, side=above)",
+      "constraints": {
+        "main_rhythm": "solid",
+        "n_rails": 1,
+        "n_tick_groups": 0,
+        "n_arrows": 0,
+        "n_triangles": 1,
+        "triangle_max_w": 0.35
+      },
+      "native_subgraph_ref": "1255（单线+mode=0填充等腰三角，strike_triangle）",
+      "ruling_ref": "semantic_geometric_fit_pending_page_confirmation",
+      "evidence_gate": "单线+实心三角=面理；三角与对侧底片合并",
+      "tag": "单线＋实心三角→面理"
+    },
+    {
+      "id": "GEO-EXPR-ANGLE-UNCONFORMITY",
+      "semantic": "角度不整合",
+      "pattern": "rail(solid) + dot_chain(side=above, 侧向单排正圆点串)",
+      "constraints": {
+        "main_rhythm": "solid",
+        "non_main_rail_rhythm": "dotted",
+        "n_tick_groups": 0,
+        "n_arrows": 0
+      },
+      "native_linestyle_ref": "17|0（实线+侧向单排正圆点串，y=0.1504、r=0.040）",
+      "ruling_ref": "T22-UNCONFORMITY-MAPPING（实线+侧点串=角度不整合）",
+      "evidence_gate": "实线+侧点串；点轨掩码让位实线核心，互不侵蚀",
+      "tag": "角度不整合（实线＋侧点串）"
+    },
+    {
+      "id": "GEO-EXPR-PARALLEL-UNCONFORMITY",
+      "semantic": "平行不整合",
+      "pattern": "rail(solid) + rail(dashed, parallel, 紧邻平行虚线)",
+      "constraints": {
+        "main_rhythm": "solid",
+        "non_main_rail_rhythm": "dashed",
+        "n_tick_groups": 0,
+        "n_arrows": 0
+      },
+      "native_linestyle_ref": "48（实线+平行断线）",
+      "ruling_ref": "T22-UNCONFORMITY-MAPPING（实线+虚线=平行不整合）",
+      "evidence_gate": "实线+紧邻平行虚线",
+      "tag": "平行不整合（实线＋平行断线）"
+    },
+    {
+      "id": "GEO-EXPR-LITHOFACIES-BOUNDARY",
+      "semantic": "岩相界线",
+      "pattern": "rail(dotted) 独立点线（无实线主轨）",
+      "constraints": {
+        "main_rhythm": "dotted",
+        "n_rails": 1,
+        "n_tick_groups": 0,
+        "n_arrows": 0
+      },
+      "native_linestyle_ref": "418（dotline几何候选待裁定）",
+      "ruling_ref": "T22-UNCONFORMITY-MAPPING（点线=岩相界线）",
+      "evidence_gate": "独立点线；SLIB内9|0/406|0/418为同语义制图变体，规范代表由裁定册指定",
+      "tag": "岩相界线（独立点线）"
+    },
+    {
+      "id": "GEO-EXPR-CRATER",
+      "semantic": "火山口",
+      "pattern": "circle(1) + radial_ticks(≥4)（单圆+放射短线，红M100 Y100）",
+      "constraints": {
+        "n_circles": 1,
+        "n_radial_ticks": ">=4"
+      },
+      "native_subgraph_ref": "1304（单圆r=0.322+5条放射短线）",
+      "ruling_ref": "confirmed_by_ruling（李士杰2026-12-11指定1304=火山口）",
+      "evidence_gate": "单圆+放射刺；圆度≥0.74、≥4顶点",
+      "tag": "火山口（单圆＋放射刺）"
+    },
+    {
+      "id": "GEO-EXPR-ACTIVE-VOLCANO",
+      "semantic": "活火山",
+      "pattern": "circle(2, concentric) + radial_ticks(≥4)（同心双圆+放射短线，红M100 Y100）",
+      "constraints": {
+        "n_circles": 2,
+        "n_radial_ticks": ">=4"
+      },
+      "native_subgraph_ref": "1305（同心双圆r=0.327/0.221+5条放射短线）",
+      "ruling_ref": "confirmed_by_ruling（李士杰2026-12-11指定1305=活火山）",
+      "evidence_gate": "同心双圆+放射刺",
+      "tag": "活火山（同心双圆＋放射刺）"
+    },
+    {
+      "id": "GEO-EXPR-ISOTOPE-SAMPLING",
+      "semantic": "同位素年龄采样点",
+      "pattern": "circle(1) + internal_spokes(≥2)（单圆+三辐线交汇于圆底）",
+      "constraints": {
+        "n_circles": 1,
+        "n_internal_spokes": ">=2"
+      },
+      "native_subgraph_ref": "179（单圆r=0.476+三辐线，geo_elements_t22条目）",
+      "ruling_ref": "confirmed_by_ruling（李士杰2026-12-11指定179=同位素采样点）",
+      "evidence_gate": "单圆+圆内辐线",
+      "tag": "同位素年龄采样点（圆内辐线）"
+    },
+    {
+      "id": "GEO-EXPR-THRUST-FAULT",
+      "semantic": "逆冲推覆断层（推覆体边界）",
+      "pattern": "rail(solid) + triangle(filled, large, 连续实线+大实心三角)",
+      "constraints": {
+        "main_rhythm": "solid",
+        "n_triangles": ">=1",
+        "triangle_min_w": 0.35
+      },
+      "native_linestyle_ref": "726|0（连续实线+0.25×0.25实心等腰三角）",
+      "ruling_ref": "confirmed_by_ruling（李士杰2026-12-11指定726|0=逆冲推覆）",
+      "evidence_gate": "实线+三角齿为硬门槛；名称/码级MLE/低倾角不得绕过",
+      "tag": "推覆/冲断三角齿"
+    },
+    {
+      "id": "GEO-EXPR-INFERRED-THRUST",
+      "semantic": "推测逆冲推覆断层",
+      "pattern": "rail(dashed) + triangle(filled, large)（断续主线+大实心三角）",
+      "constraints": {
+        "main_rhythm": "dashed",
+        "n_triangles": ">=1",
+        "triangle_min_w": 0.35
+      },
+      "native_linestyle_ref": "725|0（断续主线0→0.833+同款实心三角）",
+      "ruling_ref": "confirmed_by_ruling（李士杰2026-12-11指定725|0=推测逆冲推覆）",
+      "evidence_gate": "断续主线+三角齿",
+      "tag": "推覆/冲断三角齿·推测"
+    },
+    {
+      "id": "GEO-EXPR-ACTIVE-FAULT-MEASURED",
+      "semantic": "实测活动断层",
+      "pattern": "rail(solid) + arrow(end)×2（实线+两端箭头）",
+      "constraints": {
+        "main_rhythm": "solid",
+        "arrow_tick_relation": "end_arrows"
+      },
+      "native_linestyle_ref": "144|0（实线+两端箭头，7段）",
+      "ruling_ref": "confirmed_by_ruling（李士杰2026-12-11指定144|0=实测活动断层）",
+      "evidence_gate": "单实线不能支持活动断层；必须有明确活动性样式",
+      "tag": "活动断层（两端箭头）·实线"
+    },
+    {
+      "id": "GEO-EXPR-ACTIVE-FAULT-INFERRED",
+      "semantic": "推测活动断层",
+      "pattern": "rail(dashed) + arrow(end)×2（虚线+两端箭头）",
+      "constraints": {
+        "main_rhythm": "dashed",
+        "arrow_tick_relation": "end_arrows"
+      },
+      "native_linestyle_ref": "145|0（虚线+两端箭头，10段）",
+      "ruling_ref": "confirmed_by_ruling（李士杰2026-12-11指定145|0=推测活动断层）",
+      "evidence_gate": "虚线+两端箭头",
+      "tag": "活动断层（两端箭头）·虚线"
+    },
+    {
+      "id": "GEO-EXPR-PULSATING-CONTACT",
+      "semantic": "脉动接触/隐伏或物探推测断层",
+      "pattern": "rail(dash_dot)（划-点交替）",
+      "constraints": {
+        "main_rhythm": "dash_dot"
+      },
+      "native_linestyle_ref": "3|0（划0→0.625、点0.8203，库内已裁定）",
+      "ruling_ref": "confirmed_by_ruling（李士杰2026-12-11指定3|0）",
+      "evidence_gate": "划-点交替节奏",
+      "tag": "脉动接触（划-点交替）"
+    },
+    {
+      "id": "GEO-EXPR-REMOTE-SENSING-FAULT",
+      "semantic": "航卫片解译断层",
+      "pattern": "rail(dash_double_dot)（划+双点）",
+      "constraints": {
+        "main_rhythm": "dash_double_dot"
+      },
+      "native_linestyle_ref": "4|1（划0→0.5+双点0.65/0.85，库内已裁定）",
+      "ruling_ref": "confirmed_by_ruling（李士杰2026-12-11指定4|1）",
+      "evidence_gate": "划+双点节奏",
+      "tag": "航卫片解译断层（划+双点）"
+    },
+    {
+      "id": "GEO-EXPR-INTRUSIVE-PATTERN-CROSS",
+      "semantic": "侵入岩填充花纹（十字型）",
+      "pattern_type": "fill_pattern",
+      "pattern": "cross_tile(period=P, arrangement=regular_grid, color=white/black) 叠加在侵入岩底色上",
+      "constraints": {
+        "primitive_types": [
+          "line",
+          "dot"
+        ],
+        "arrangement": "regular_grid",
+        "period_range_px": [
+          3,
+          8
+        ],
+        "motif_density_range": [
+          0.001,
+          0.02
+        ]
+      },
+      "native_fillgrph_ref": "花纹6（regular_grid，dot类型完全匹配）",
+      "ruling_ref": "semantic_geometric_fit_pending_page_confirmation",
+      "evidence_gate": "花纹色为白色或黑色；底色按时代/岩性",
+      "tag": "侵入岩填充花纹（十字型）"
+    },
+    {
+      "id": "GEO-EXPR-INTRUSIVE-PATTERN-CROSS-LINE",
+      "semantic": "侵入岩填充花纹（十字+斜线型）",
+      "pattern_type": "fill_pattern",
+      "pattern": "cross_line_tile(period=P, arrangement=staggered, color=white/black) 叠加在侵入岩底色上",
+      "constraints": {
+        "primitive_types": [
+          "line",
+          "dot"
+        ],
+        "arrangement": "staggered",
+        "period_range_px": [
+          4,
+          8
+        ],
+        "motif_density_range": [
+          0.001,
+          0.02
+        ]
+      },
+      "native_fillgrph_ref": "花纹463（staggered，58笔画≈57基元）",
+      "ruling_ref": "semantic_geometric_fit_pending_page_confirmation",
+      "evidence_gate": "花纹色为白色或黑色；底色按时代/岩性",
+      "tag": "侵入岩填充花纹（十字+斜线型）"
+    },
+    {
+      "id": "GEO-EXPR-MELANGE-NET",
+      "semantic": "混合岩专用网纹（波浪线型）",
+      "pattern_type": "net_pattern",
+      "pattern": "wave_net(period=P, arrangement=staggered, color=green) 叠加在混合岩底色上",
+      "constraints": {
+        "primitive_types": [
+          "line",
+          "complex"
+        ],
+        "arrangement": "staggered",
+        "period_range_px": [
+          15,
+          30
+        ],
+        "motif_density_range": [
+          0.001,
+          0.05
+        ]
+      },
+      "native_fillgrph_ref": "花纹265（staggered，28笔画=28基元）",
+      "ruling_ref": "semantic_geometric_fit_pending_page_confirmation",
+      "evidence_gate": "网纹色C100、M0、Y0、K0 / R0、G255、B255；底色按时代",
+      "tag": "混合岩专用网纹（波浪线型）"
+    },
+    {
+      "id": "GEO-EXPR-HP-UHP-NET",
+      "semantic": "高压-超高压变质岩专用网纹（斜线型）",
+      "pattern_type": "net_pattern",
+      "pattern": "diag_net(period=P, arrangement=staggered, color=purple) 叠加在高压变质岩底色上",
+      "constraints": {
+        "primitive_types": [
+          "line",
+          "dot"
+        ],
+        "arrangement": "staggered",
+        "period_range_px": [
+          3,
+          8
+        ],
+        "motif_density_range": [
+          0.005,
+          0.05
+        ]
+      },
+      "native_fillgrph_ref": "花纹463（staggered，58笔画）",
+      "ruling_ref": "semantic_geometric_fit_pending_page_confirmation",
+      "evidence_gate": "网纹色C50、M47、Y0、K0 / R128、G135、B255；底色按时代",
+      "tag": "高压-超高压变质岩专用网纹（斜线型）"
+    },
+    {
+      "id": "GEO-EXPR-QUATERNARY-PATTERN",
+      "semantic": "第四系成因花纹",
+      "pattern_type": "fill_pattern",
+      "pattern": "quat_pattern(period=P, density=D, color=white/black) 叠加在第四系底色上",
+      "constraints": {
+        "primitive_types": [
+          "dot",
+          "line",
+          "complex"
+        ],
+        "arrangement": [
+          "regular_grid",
+          "staggered"
+        ],
+        "period_range_px": [
+          3,
+          15
+        ],
+        "motif_density_range": [
+          0.001,
+          0.05
+        ]
+      },
+      "native_fillgrph_ref": "t05_quat 族（20种花纹）",
+      "ruling_ref": "semantic_geometric_fit_pending_page_confirmation",
+      "evidence_gate": "花纹色为白色或黑色；第四系成因类型独立分轴",
+      "tag": "第四系成因花纹"
+    },
+    {
+      "id": "GEO-EXPR-STRATA-NET",
+      "semantic": "地层专用网纹",
+      "pattern_type": "net_pattern",
+      "pattern": "strata_net(period=P, direction=D, color=net_color) 叠加在地层底色上",
+      "constraints": {
+        "primitive_types": [
+          "line",
+          "dot"
+        ],
+        "arrangement": [
+          "regular_grid",
+          "staggered"
+        ],
+        "period_range_px": [
+          3,
+          20
+        ],
+        "motif_density_range": [
+          0.001,
+          0.05
+        ]
+      },
+      "native_fillgrph_ref": "t24_net 族（13种网纹：strata_diag/strata_dots/strata_vert等）",
+      "ruling_ref": "semantic_geometric_fit_pending_page_confirmation",
+      "evidence_gate": "底色、花纹和网纹不是同一字段，不能以最终RGB取代来源",
+      "tag": "地层专用网纹"
+    }
+  ],
+  "matching_pipeline": {
+    "stage1_structural_screening": "表达式结构匹配：图元字母表+空间组合规则（拓扑闸），粗筛Top-40候选",
+    "stage2_geometric_evaluation": "表达式几何求值：比例×偏移×残余转角×镜像的修剪对称Chamfer配准，最大化原生矢量对扫描图形的拟合优度",
+    "hard_semantic_gates": "正逆同异侧、走滑单对背向标志为硬约束，不允许像素比例差异颠倒地质语义",
+    "equivalence_classes": "同语义制图变体归入等价类；规范代表由裁定册指定，不靠像素伪造唯一编号",
+    "ruling_separation": "几何拟合不替代人工裁定；confirmed_by_ruling 与 semantic_geometric_fit_pending_page_confirmation 分账"
+  },
+  "blind_benchmark": {
+    "total_cases": 16,
+    "exact_id_top3": 13,
+    "semantic_class_top3": 16,
+    "note": "含劈理+37°、面理−52°旋转扰动；缓存后全库运行约52秒；不等于独立地质准确率"
+  }
+}

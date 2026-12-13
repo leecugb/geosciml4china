@@ -454,8 +454,12 @@ def _significant_age_gap_units(left_units, right_units) -> bool:
     gap = _strict_age_gap_value(left_units, right_units)
     if gap is None:
         return False
-    ages = [a for u in list(left_units) + list(right_units)
-            if (a := _age_rank_of(u)) is not None]
+    if _temporal._cross_era_ablated():
+        ages = [a for u in list(left_units) + list(right_units)
+                if (a := _age_rank_of(u)) is not None]
+    else:
+        ages = [a for u in list(left_units) + list(right_units)
+                for a in _temporal.unit_age_ranks_of(u)]
     return bool(ages) and (gap >= 200
                            or max(a // 100.0 for a in ages)
                            - min(a // 100.0 for a in ages) >= 2

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.1rc4 — 2026-12-13
+
+Local submission-validation candidate. No public release or archive DOI is implied.
+Current full source regression: 875 passed and one skipped.
+
+### Cross-era native age codes
+
+- Preserve complete intervals and explicit era-rank coverage for juxtaposed
+  cross-era units such as `P3T1g` and `E3N1t`, and for native `+` age composites.
+- Keep genetic suffixes such as `(Qp3-Qh)eol+pl`, formation suffixes such as
+  `Pt1K`, same-system composite stages and role-aware `QλP1` resolution distinct
+  from cross-era age evidence.
+- Use complete era-rank coverage in the GZBD whole-missing-stage predicate,
+  removing ten false `gap=99` discontinuity proposals in K45C001004 while
+  retaining seven cases with explicit qualifying predicates.
+- Add the default-off `G4C_ABLATE=cross_era` control for same-version comparison
+  against the frozen prefix-only parser. This is a development-visible parser
+  repair, not an independent blind accuracy evaluation.
+
 ## 0.3.1rc3 — 2026-12-12
 
 ### Native-first attitude semantics

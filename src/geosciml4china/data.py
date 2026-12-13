@@ -7,6 +7,7 @@
 - ``cgi_vocabs_current/``      当前用 CGI 词表 JSON（simplelithology/foliationtype…）
 - ``dzt0179_color_library.json``  DZ/T 0179-2025 地质图用色标准色库
 - ``dzt0179_patterns/``        DZ/T 0179 花纹 SVG 瓦片 + 注册表
+- ``geospatial_expressions.json`` 版本化 GRG 空间表达式库
 - ``ics_2020_eras.json``       ICS 2020 国际年代地层表
 
 注意：本包按文件系统安装形态（pip install / pip install -e）设计，
@@ -42,6 +43,7 @@ CGI_TERMS = data_path("cgi_vocab_terms.json")
 CGI_VOCABS_DIR = data_path("cgi_vocabs_current")
 ICS_ERAS = data_path("ics_2020_eras.json")
 T_FINGERPRINT = data_path("t_fingerprint.json")
+GRG_EXPRESSIONS = data_path("geospatial_expressions.json")
 
 
 def required_asset_inventory() -> dict[str, Path]:
@@ -52,6 +54,7 @@ def required_asset_inventory() -> dict[str, Path]:
         "CGI_VOCABS_DIR": CGI_VOCABS_DIR,
         "ICS_ERAS": ICS_ERAS,
         "T_FINGERPRINT": T_FINGERPRINT,
+        "GRG_EXPRESSIONS": GRG_EXPRESSIONS,
         "XSD_ROOT": data_path("geosciml_xsd"),
     }
 

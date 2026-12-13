@@ -14,6 +14,7 @@ from __future__ import annotations
 from enum import Enum
 from dataclasses import dataclass
 import math
+import os
 import re
 
 
@@ -78,10 +79,16 @@ def unit_age_rank(code: str) -> float | None:
                     return base + 40
                 match = re.match(r"p(\d)", rest)
                 if match:
-                    return base + int(match.group(1)) * 10
+                    stage = int(match.group(1))
+                    return base + stage * 10 if stage >= 1 else None
                 match = re.match(r"(\d)", rest)
+                if match and int(match.group(1)) < 1:
+                    return None
                 return base + (int(match.group(1)) * 10 if match else 0)
             match = re.match(r"(\d+)(?:-(\d+))?", rest)
+            if match and (int(match.group(1)) < 1 or
+                          (match.group(2) is not None and int(match.group(2)) < 1)):
+                return None
             if match and match.group(2):
                 return base + (int(match.group(1)) + int(match.group(2))) / 2.0
             return base + (int(match.group(1)) if match else 0)
@@ -116,12 +123,17 @@ def age_prefix_span(code: str) -> tuple[float, float] | None:
             return float(base + 40), float(base + 40)
         qp = re.match(r"p(\d)", rest)
         if qp:
-            rank = float(base + int(qp.group(1)) * 10)
+            stage = int(qp.group(1))
+            if stage < 1:
+                return None
+            rank = float(base + stage * 10)
             return rank, rank
     numbered = re.match(r"(\d+)(?:-(\d+))?", rest)
     if numbered:
         first = int(numbered.group(1))
         second = int(numbered.group(2)) if numbered.group(2) else first
+        if first < 1 or second < 1:
+            return None
         step = 10 if token == "Q" else 1
         return (float(base + min(first, second) * step),
                 float(base + max(first, second) * step))
@@ -129,8 +141,65 @@ def age_prefix_span(code: str) -> tuple[float, float] | None:
     return float(base), float(base + span)
 
 
-def age_span_from_code(code: str) -> tuple[float, float] | None:
-    """Conservative interval from a native code, including cross-era ranges."""
+_EXPLICIT_ERA_STAGE_RE = re.compile(
+    r"(Pt|Jx|Qb|Ht|Ch|Ar|Z|Q|N|E|K|J|T|P|C|D|S|O)(\d+(?:-\d+)?)")
+
+
+def _single_age_code_evidence(code: str):
+    """Return one member's conservative span and all explicit era ranks.
+
+    Juxtaposed cross-era tokens must be contiguous and carry explicit stages.
+    Stratigraphic age codes lead their native unit code, so a trailing formation
+    suffix such as the K in ``Pt1K`` remains a suffix, while ``P3T1g`` and
+    ``E3N1t`` retain both era observations.  Intrusive-rock age codes instead
+    follow the rock/body prefix.  The legacy prefix fallback therefore remains
+    only a full-code candidate for codes such as QλP1; role-aware terminal-age
+    resolution happens in resolve_unit_age().
+    """
+    stripped = era_suffix(code)
+    if not stripped:
+        return None, ()
+    cross = re.match(r"^([A-Za-z]+)(\d*)-([A-Za-z]+)(\d*)", stripped)
+    if cross:
+        left_code = cross.group(1) + cross.group(2)
+        right_code = cross.group(3) + cross.group(4)
+        left = age_prefix_span(left_code)
+        right = age_prefix_span(right_code)
+        left_rank = unit_age_rank(left_code)
+        right_rank = unit_age_rank(right_code)
+        if left is not None and right is not None:
+            ranks = tuple(rank for rank in (left_rank, right_rank) if rank is not None)
+            return (min(left[0], right[0]), max(left[1], right[1])), ranks
+    spans = []
+    ranks = []
+    position = 0
+    while position < len(stripped):
+        match = _EXPLICIT_ERA_STAGE_RE.match(stripped, position)
+        if match is None:
+            break
+        token = match.group(1) + match.group(2)
+        span = age_prefix_span(token)
+        rank = unit_age_rank(token)
+        if span is None or rank is None:
+            break
+        spans.append(span)
+        ranks.append(rank)
+        position = match.end()
+    if len(spans) >= 2:
+        return (min(s[0] for s in spans), max(s[1] for s in spans)), tuple(ranks)
+    span = age_prefix_span(stripped)
+    rank = unit_age_rank(stripped)
+    return span, (() if rank is None else (rank,))
+
+
+def _cross_era_ablated() -> bool:
+    """Test-only restoration of the pre-2026-12-13 prefix-only age parser."""
+    return "cross_era" in {
+        token.strip() for token in os.environ.get("G4C_ABLATE", "").split(",")}
+
+
+def _legacy_age_span_from_code(code: str):
+    """Frozen prefix-only behavior used only by the cross_era ablation."""
     stripped = era_suffix(code)
     if not stripped:
         return None
@@ -142,6 +211,51 @@ def age_span_from_code(code: str) -> tuple[float, float] | None:
             return None
         return min(left[0], right[0]), max(left[1], right[1])
     return age_prefix_span(stripped)
+
+
+def _age_code_evidence(code: str):
+    """Parse age composites without mistaking genetic suffixes for era members."""
+    if _cross_era_ablated():
+        span = _legacy_age_span_from_code(code)
+        rank = unit_age_rank(era_suffix(code))
+        return span, (() if rank is None else (rank,))
+    value = str(code or "").replace("#+", "")
+    members = value.split("+")
+    if not members or any(not member.strip() for member in members):
+        return None, ()
+    # A plus sign can also join genetic suffixes, for example (Qp3-Qh)eol+pl.
+    # Enable member-wise age parsing only when at least two members explicitly
+    # start with an era prefix.  Otherwise preserve the legacy whole-code path.
+    age_members = sum(_AGE_PREFIX_RE.match(era_suffix(member)) is not None
+                      for member in members)
+    if len(members) == 1 or age_members < 2:
+        return _single_age_code_evidence(value)
+    spans = []
+    ranks = []
+    for member in members:
+        span, member_ranks = _single_age_code_evidence(member)
+        if span is None:
+            return None, ()
+        spans.append(span)
+        ranks.extend(member_ranks)
+    return (min(s[0] for s in spans), max(s[1] for s in spans)), tuple(ranks)
+
+
+def age_span_from_code(code: str) -> tuple[float, float] | None:
+    """Conservative interval from native cross-era and '+' composite codes."""
+    return _age_code_evidence(code)[0]
+
+
+def unit_age_ranks(code: str) -> tuple[float, ...]:
+    """All explicit era ranks represented by a native code.
+
+    Same-system composite stages retain their single ordinal convention.  A
+    cross-era unit contributes each explicitly represented era rank, which is
+    required by whole-missing-stage checks.  Unknown composite members fail
+    closed instead of disappearing from the evidence set.
+    """
+    span, ranks = _age_code_evidence(code)
+    return ranks if span is not None else ()
 
 
 def _span_from_name_rank(rank: float | None) -> tuple[float, float] | None:
@@ -158,7 +272,7 @@ def _span_from_name_rank(rank: float | None) -> tuple[float, float] | None:
 
 def is_magmatic_unit(unit) -> bool:
     layer = str(unit.get("layer") or unit.get("layer_role") or "")
-    return layer in ("侵入", "火山", "侵入岩", "火山岩", "intrusive", "volcanic")
+    return layer in ("侵入", "火山", "侵入岩", "火山岩", "火山岩性岩相", "intrusive", "volcanic")
 
 
 def _terminal_age_candidate(code: str):
@@ -301,6 +415,22 @@ def unit_age_rank_of(unit) -> float | None:
     return resolve_unit_age(unit).rank
 
 
+def unit_age_ranks_of(unit) -> tuple[float, ...]:
+    """Complete era-rank coverage from the role-aware selected age evidence."""
+    resolution = resolve_unit_age(unit)
+    if resolution.conflict or resolution.span is None:
+        return ()
+    if resolution.selected_code:
+        ranks = unit_age_ranks(resolution.selected_code)
+        if ranks:
+            return ranks
+    if resolution.name_rank is not None:
+        return (float(resolution.name_rank),)
+    if resolution.rank is not None:
+        return (float(resolution.rank),)
+    return ()
+
+
 def age_span_of(unit) -> tuple[float, float] | None:
     return resolve_unit_age(unit).span
 
@@ -421,4 +551,5 @@ __all__ = [
     "era_from_name", "era_suffix", "format_age_span",
     "is_magmatic_unit", "is_quaternary_loose_unit", "normalize_mgis_code",
     "resolve_unit_age", "strict_younger_side", "unit_age_rank", "unit_age_rank_of",
+    "unit_age_ranks", "unit_age_ranks_of",
 ]

@@ -125,8 +125,9 @@ def _code_to_mathtext(code: str) -> str:
     c = str(code)
     for ch in ["\x00", "\x01", "\x02", "\x03", " ", "."]:
         c = c.replace(ch, "")
-    for tok in ("#-", "#=", "#+"):
-        c = c.replace(tok, "")
+    # Normalize source-form # controls into the native arrow grammar instead of
+    # deleting them: #- subscript, #= normal text, #+ superscript.
+    c = c.replace("#-", "↓").replace("#=", "→").replace("#+", "↑")
     c = c.strip()
     if not c:
         return ""
@@ -215,13 +216,22 @@ def _parse_code_fragment(frag: str) -> tuple[str, str, str]:
     # 含 # 的主代号（带下标），如 'C#-1'、'Qp#-3'、'C#-2#=P#-1'
     if "#" in frag:
         base = frag.split("#")[0]
-        num = ""
+        main, group, sup = base, "", ""
         for token in frag.split("#")[1:]:
-            token = token.replace("-", "").replace("=", "").replace("+", "")
-            if token and token[0].isdigit():
-                num = token[0]
-                break
-        return base + num, "", ""
+            if token.startswith("-"):
+                # A subscript belongs to the currently open main/group segment.
+                if group:
+                    group += token[1:]
+                else:
+                    main += token[1:]
+            elif token.startswith("="):
+                group += token[1:]
+            elif token.startswith("+"):
+                sup += token[1:]
+            else:
+                # Unknown control/text is opaque rather than silently discarded.
+                return frag, "", ""
+        return main, group, sup
 
     # 纯组名后缀（小写字母）
     if frag.islower() or (len(frag) >= 1 and frag[0].islower() and not frag[0].isupper()):
