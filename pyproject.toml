@@ -27,6 +27,7 @@ dependencies = [
     "lxml>=4.9",
     "matplotlib>=3.6",
     "Pillow>=9.0",
+    "PyMuPDF>=1.23",
     "tomli>=2.0; python_version < '3.11'",
 ]
 
@@ -36,7 +37,6 @@ desktop = [
 ]
 test = [
     "pytest>=7.4",
-    "PyMuPDF>=1.23",
 ]
 release = [
     "build>=1.0",
