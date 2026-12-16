@@ -1,4 +1,14 @@
-# geosciml4china
+# 图义 GeoSema
+
+**GeoSema / geosciml4china — 地质图视觉语义与可审计转换平台**
+
+GeoSema is the project identity; `geosciml4china` remains the Python package name.
+GeoSema Atlas is the accompanying DZ/T 0179 visual-semantic atlas for native
+line styles, subgraphs, colors and fill patterns. The package remains responsible
+for auditable MapGIS-to-GeoSciML conversion; atlas candidates and draft visual
+assets do not create a parallel semantic channel.
+
+## Project overview
 
 Auditable conversion of legacy Chinese MapGIS geological maps to GeoSciML 4.1,
 lightweight GeoJSON products, semantic cartography and verification evidence.
