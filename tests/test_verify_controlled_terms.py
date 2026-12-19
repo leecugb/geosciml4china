@@ -306,7 +306,10 @@ def td_products(tmp_path_factory):
     Native D:\\testdata is only read; all reports and mutated GML copies live in
     pytest tmp_path. Skips when the local td product tree is not materialized.
     """
-    config.init_sheet("td")
+    try:
+        config.init_sheet("td")
+    except (KeyError, ValueError) as exc:
+        pytest.skip(f"td sheet is not registered in this public environment: {exc}")
     src_gml = Path(config.GML_OUT)
     src_lite = Path(config.LITE_OUT)
     if not src_gml.is_file() or not (src_lite / "contact_view.geojson").is_file():

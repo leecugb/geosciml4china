@@ -1,0 +1,2 @@
+# Hash-pinned desktop vendor assets must keep their exact bytes on every OS.
+src/geosciml4china/desktop/web/vendor/* -text

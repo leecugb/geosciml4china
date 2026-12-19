@@ -99,7 +99,7 @@ import math
 import os
 from collections import Counter
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Mapping, Optional, Sequence
 
 #: Frozen line-style fingerprint payload recipe identifier.  Registry sha256
@@ -525,7 +525,16 @@ class GraphicConfig:
 def _existing_directory(value: Any, root: Path) -> Optional[Path]:
     if not value:
         return None
-    p = Path(str(value))
+    raw = str(value).strip()
+    windows = PureWindowsPath(raw)
+    if os.name != "nt":
+        # A copied Windows absolute path cannot resolve to the current POSIX
+        # project. Otherwise ``Path(...).parent`` could collapse it to root.
+        if windows.is_absolute():
+            return None
+        # Relative MapGIS legacy configurations may still use backslashes.
+        raw = raw.replace("\\", "/")
+    p = Path(raw)
     if not p.is_absolute():
         p = root / p
     if p.suffix.lower() == ".lib":
