@@ -21,10 +21,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - name: Install (package + deps; mapgis2shp from PyPI)
+      - name: Install (package + declared test deps; mapgis2shp from PyPI)
         run: |
           python -m pip install --upgrade pip
-          pip install -e . pytest
+          pip install -e ".[test]"
       - name: Smoke (import / package data / registry / config contract)
         shell: bash
         env:
