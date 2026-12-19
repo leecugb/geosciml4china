@@ -26,10 +26,12 @@ tests/         冒烟（28 项；图幅数据缺失机器自动跳过图幅用�
 - `convert.config`：消费方读模块常量（`config.GML_OUT` 等），`init_sheet(key)` 切换图幅；
   常量来自 sheets 注册表，包内零路径硬编码。
 - 图幅项目 = 磁盘目录：`geojson/L1/` + `output/geosciml/` + `data/或根下的裁定层/登记册`。
-- 管线序：**stylegen → build → verify**；render 前 F3 样式动态重生自动兜底。
+- 管线序：**stylegen(WP引导) → build → stylegen(本轮Lite定版) → verify**；WP前置仅为build单元源，
+  最终面元/断层样式不得读取上一轮Lite。render 前 F3 样式动态重生自动兜底。
 - 命名空间占位 `geosciml4china.example.org`（NAMESPACE_FINAL=False；A19 闸控替换，单点 config）。
 - 产出 GML/lite 必须保持可复算：任何改动后跑 `g4c build --sheet kurgan|yingjisha` +
-  `g4c verify` 双幅全绿，并与基线对 sha256。
+  `g4c verify` 双幅全绿，并与基线对 sha256。直接 build/verify 默认要求 DecisionStore；
+  仅旧项目可用显式 `--allow-legacy-missing-decision-store` 进入兼容路径并打印横幅。
 - **DecisionRecord（2026-11-21 起）**：`calibrate/decisions.py` 生成不可变逐要素决策库
   `decisions_<key>.json`，codebook 链接其内容哈希；Contact/A25/GZEEB/GZBBGA/C6 必须优先
   消费同一快照，禁止转换时重新标定。旧项目缺库才允许兼容回退。`calibrate/quality.py`
@@ -38,13 +40,18 @@ tests/         冒烟（28 项；图幅数据缺失机器自动跳过图幅用�
 - **Codebook 唯一核心纽带（早期定版；2026-12-01 实现纠偏）**：最终 codebook 除 `codes`
   码级映射外，必须由同一 DecisionStore 生成 `decision_products` 逐要素转换投影，保存
   native_code、产品语义、状态和 decision_hash。Contact/A25/GZEEB/GZBBGA/C6 及镜像过滤一律
-  经 `semantic_from_decision()` 消费该投影，禁止直接以 `DecisionRecord.product_semantic`
-  形成平行出站通道；投影码值、语义或哈希与记录不符必须失败。DecisionStore 在场而 codebook
+  经 `semantic_from_decision()` 消费该投影，C6须按稳定要素ID逐条对账而非只比较Counter；
+  禁止直接以 `DecisionRecord.product_semantic` 形成平行出站通道；投影码值、语义或哈希与记录不符必须失败。
+  DecisionStore 在场而 codebook
   缺席时，在语义入口立即 fail closed；仅整库缺席的旧项目可进入声明的兼容路径。
   GZBD/GZEEB 的早先码级 registry/user 仍仅作 validation，不改写段级决定、不回填 unknown；
   GZBBGA/GZCE 的合法用户编辑按既定权威生效，显式逐要素人工裁定保持优先。GZCE 褶皱在
   codebook 在场时必须消费码级语义或 `fold_products` 逐要素产品，再映射受控 profile URI，
   不得另走原生码查表或直接读取褶皱裁定注册表。
+- **走滑movementSense出站一致性（2026-12-19修复）**：转换侧必须复用DecisionStore标定侧
+  `strike_slip_sense_evidence()`，点层与098线层同段左右行混合、未知旋向均留空，禁止按CSV行序
+  后写覆盖；存在`explicit_feature_negation`时不得发射钩旋向。普通review、人工逆断层或合法
+  斜滑本身不删除唯一且合法的独立走滑分量，原生反证继续留账。
 - **GRG内部子包与产状证据闭环（2026-12-12实现）**：运行时文法唯一来源为包数据
   `data/geospatial_expressions.json`，历史artifact只作冻结快照；`geosciml4china.grg`
   只执行声明式描述子约束并返回全部候选、逐约束结果、完整grammar_hash和native_refs，
@@ -55,7 +62,9 @@ tests/         冒烟（28 项；图幅数据缺失机器自动跳过图幅用�
   Codebook语义、GML或Lite，DecisionRecord数组与decision_hash保持不变。未适配形态
   保持not_applicable，1273等无表达式形态不得补造候选。`G4C_ABLATE=grg`仅关闭GRG
   附件与序列化，不影响原生解码、既有分类、注册闸或产品；缓存键须含消融状态和文法哈希。
-  GRG异常只写error信封，不得把有效原生结果改判decode_failed。详见`docs/grg.md`。
+  GRG异常只写error信封，不得把有效原生结果改判decode_failed；注册指纹/形态守卫失败时
+  信封总状态为`guard_rejected`，原始表达式结果仅保留在`match_status`，不得仍冒充有效matched。
+  详见`docs/grg.md`。
 - **原生视觉语义→紧凑地质语义（2026-12-08用户定版）**：MapGIS的结构与语义相对松散，
   完整地质语义常需人工视觉把几何、线形、子图、注记、属性和空间关系组装起来，不能只靠
   属性表或数据结构直读。原生图面及mapgis2shp忠实渲染共同构成第一视觉语义来源与核验参照；

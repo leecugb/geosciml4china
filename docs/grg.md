@@ -83,6 +83,27 @@ must remain unresolved regardless of any future candidate attachment.
 GRG failures are isolated in an `error` envelope. They must not turn a valid
 native Subgraph result into `decode_failed`.
 
+## Strike-slip descriptor consistency
+
+The strike-slip candidate requires exactly one above-rail and one below-rail
+lateral marker, with directions forming exactly `{left, right}`. The raw pair
+above-left/below-right derives `sinistral`; above-right/below-left derives
+`dextral`. A supplied or cached `strike_slip_sense` cannot override contradictory
+raw directions. Same-direction, missing, empty, unknown, duplicated-side, and
+extra-marker inputs fail closed. A valid match still has `status=candidate` and
+`evidence_gate_status=not_evaluated`; this consistency check is not semantic
+promotion or independent geological validation.
+
+## Native registry guard consistency
+
+GRG expression matching is evaluated together with the native registry outcome.
+When a symbol fingerprint or form guard rejects the native evidence, the envelope
+uses `status=guard_rejected`; the raw expression outcome is retained separately
+as `match_status`, with `native_evidence_status` and `native_guard` recorded.
+Candidates remain visible for audit, but a rejected native symbol must not appear
+to be an ordinary `matched` result. This does not change the established product
+side guard or promote any candidate.
+
 ## Ablation and replay
 
 `G4C_ABLATE=grg` disables only GRG evaluation and serialization. It does not
@@ -111,9 +132,12 @@ byte-identical. Any other semantic difference is an unexpected drift.
 ## Tests
 
 - `tests/test_grg_core.py`: loading, validation, dynamic expressions, ambiguity,
-  native references, canonical hashes, and ranking arithmetic.
+  strike-slip raw-direction consistency and failure-closed negatives, native
+  references, canonical hashes, and ranking arithmetic.
 - `tests/test_grg_attitude_integration.py`: real SLIB attitude symbols, no
   semantic override, ablation/cache isolation, error isolation, CSV round-trip,
   and unchanged decision fusion.
+- `tests/test_grg_guard_consistency.py`: registry mismatch changes the envelope
+  to `guard_rejected` while preserving the raw match for audit.
 - Existing attitude, graphic, DecisionStore, Codebook, and full-suite tests are
   mandatory regression evidence.

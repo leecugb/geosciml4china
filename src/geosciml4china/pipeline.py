@@ -212,7 +212,7 @@ def prepare(sheet_key: str, *, skip_convert=False,
 
 def convert(sheet_key: str, *, accept_portrait=False,
             allow_legacy_missing_decision_store=False) -> int:
-    """接口二：按照 codebook 完成 GeoSciML 转换（stylegen → build → verify）。"""
+    """接口二：WP引导 → build → 本轮Lite样式定版 → verify。"""
     sh = get_sheet(sheet_key)
     print(f"=== g4c convert：{sh.title}（按 codebook 转换 GeoSciML）===")
 
@@ -227,27 +227,33 @@ def convert(sheet_key: str, *, accept_portrait=False,
     if snapshot is None:
         print("!! 显式旧项目兼容：DecisionStore 整库缺席，产品不得标记为当前标定快照")
 
-    # ③ stylegen（lite 优先；缺 lite 走 WP 引导——新幅首接通道）
+    # ③a 当前WP引导：build的单元源仍消费面元映射，首接不能删除本步骤；
+    # 这里只建立当前原生输入的引导样式，绝不读取上一轮Lite。
     from .render import stylegen as _sg
-    lite_unit = sh.lite_out / "geologic_unit_view.geojson"
-    print(f"③ 样式生成（{'lite 语义源' if lite_unit.exists() else 'WP 引导'}）")
+    print("③a 面元样式引导（当前WP；build单元源）")
     mapping, report, pending = _sg.generate(
-        sheet_key, _sg.Lib(), _sg.load_overrides(sheet_key),
-        source=("lite" if lite_unit.exists() else "wp"))
+        sheet_key, _sg.Lib(), _sg.load_overrides(sheet_key), source="wp")
     _sg.write_outputs(sheet_key, mapping, report, pending)
 
-    # ④ build
+    # ③b build：生成当前轮GML/Lite。
     from .convert import build as _build
-    print("④ GeoSciML build")
+    print("③ GeoSciML build")
     _saved = sys.argv
     sys.argv = ["g4c build", "--sheet", sheet_key]
+    if allow_legacy_missing_decision_store:
+        sys.argv.append("--allow-legacy-missing-decision-store")
     try:
         if _build.main() != 0:
             return 1
     finally:
         sys.argv = _saved
 
-    # ④b 断层样式（语义源=lite SDS 视图，build 后必有）
+    # ④ WP只作build前引导；面元与断层最终样式均由本轮Lite定版。
+    print("④ 面元样式生成（本轮lite语义源）")
+    mapping, report, pending = _sg.generate(
+        sheet_key, _sg.Lib(), _sg.load_overrides(sheet_key), source="lite")
+    _sg.write_outputs(sheet_key, mapping, report, pending)
+
     from .render import stylegen_fault as _sgf
     out_f = _sgf.generate(sheet_key, _sgf.load_overrides(sheet_key))
     Path(sh.fault_styles_generated).write_text(
@@ -258,6 +264,8 @@ def convert(sheet_key: str, *, accept_portrait=False,
     print("⑤ verify")
     _saved = sys.argv
     sys.argv = ["g4c verify", "--sheet", sheet_key]
+    if allow_legacy_missing_decision_store:
+        sys.argv.append("--allow-legacy-missing-decision-store")
     if accept_portrait:
         sys.argv.append("--accept-portrait")
     try:

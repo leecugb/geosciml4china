@@ -1332,8 +1332,6 @@ class GraphicSemanticResolver:
             geom = symbol_geometries(lib, number)
             classified = classify_attitude_geometry(geom)
             fingerprint = geometry_fingerprint(geom)
-            from .grg_adapter import evaluate_attitude_safe
-            grg_envelope = evaluate_attitude_safe(classified)
             status = classified.status
             detail = classified.detail
             guard = ""
@@ -1376,6 +1374,16 @@ class GraphicSemanticResolver:
                                   f"{classified.semantic}（注册不覆盖几何，仅登记）"})
             if status != "resolved":
                 guard = ""
+            from .grg_adapter import evaluate_attitude_safe
+            grg_envelope = evaluate_attitude_safe(classified)
+            if grg_envelope is not None:
+                grg_envelope["native_evidence_status"] = status
+                grg_envelope["native_guard"] = guard
+                if status != classified.status:
+                    # Preserve the raw expression result, but do not let a
+                    # registry-rejected native symbol look like a valid match.
+                    grg_envelope["match_status"] = grg_envelope.get("status", "")
+                    grg_envelope["status"] = "guard_rejected"
             evidence = GraphicEvidence(
                 domain=classified.domain, status=status,
                 semantic=classified.semantic, form=classified.form,

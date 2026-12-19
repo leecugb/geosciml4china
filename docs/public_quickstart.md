@@ -6,7 +6,19 @@ modify any survey sheet.
 ## Install and inspect
 
 ```bash
-python -m pip install geosciml4china-0.3.1rc2-py3-none-any.whl
+python -m pip install .
+g4c --version
+g4c data
+```
+
+For a local wheel, build from the current reviewed source and replace the
+placeholder with the actual generated version; do not assume an older release
+candidate contains the current GRG or integrity fixes:
+
+```bash
+python -m pip install build
+python -m build
+python -m pip install dist/geosciml4china-VERSION-py3-none-any.whl
 g4c --version
 g4c data
 ```

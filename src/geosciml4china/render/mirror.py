@@ -43,7 +43,25 @@ def _multiset(gdf) -> Counter:
     return Counter(_geom_key(g) for g in gdf.geometry)
 
 
-def _expected_product_semantics(conv8, l1_flt, root: Path):
+def semantic_identity_mismatches(actual: dict, expected: dict) -> list[dict]:
+    """Return missing, extra and mismatched stable feature IDs explicitly."""
+    issues = []
+    for feature_id in sorted(set(actual) | set(expected)):
+        if feature_id not in actual:
+            kind = "missing_actual"
+        elif feature_id not in expected:
+            kind = "extra_actual"
+        elif actual[feature_id] == expected[feature_id]:
+            continue
+        else:
+            kind = "mismatch"
+        issues.append({"id": feature_id, "kind": kind,
+                       "actual": actual.get(feature_id),
+                       "expected": expected.get(feature_id)})
+    return issues
+
+
+def _expected_product_semantics(conv8, l1_flt, root: Path, *, with_ids: bool = False):
     """Resolve L1 labels through the same codebook/visual authority as build.
 
     C6 is a product-provenance check, not a demand that GeoSciML repeat stale
@@ -58,6 +76,7 @@ def _expected_product_semantics(conv8, l1_flt, root: Path):
     from ..convert.decisions import load_store
     cb = _cb_mod.load()
     store = load_store(Path(root), _config.SHEET_KEY)
+    semantic_c_by_id, semantic_s_by_id = {}, {}
     if store is not None:
         dist_c, dist_s = Counter(), Counter()
         n_c = n_s = 0
@@ -68,6 +87,7 @@ def _expected_product_semantics(conv8, l1_flt, root: Path):
             product = _cb_mod.semantic_from_decision(cb, record)
             display = product or str(row["GZBD_eff"] or row["GZBD"])
             dist_c[display] += 1
+            semantic_c_by_id[idx] = display
             n_c += int(product != raw)
         for _, row in l1_flt.iterrows():
             idx = int(row["_src_id"])
@@ -75,8 +95,10 @@ def _expected_product_semantics(conv8, l1_flt, root: Path):
             raw = str(row["structural_type"])
             product = _cb_mod.semantic_from_decision(cb, record)
             dist_s[product] += 1
+            semantic_s_by_id[idx] = product
             n_s += int(product != raw)
-        return dist_s, dist_c, n_s, n_c
+        result = (dist_s, dist_c, n_s, n_c)
+        return result + ((semantic_s_by_id, semantic_c_by_id) if with_ids else ())
 
     sheet_mapping = _mapping.sheet_mapping_exists()
     contact_ev = read_graphic_evidence(
@@ -103,6 +125,7 @@ def _expected_product_semantics(conv8, l1_flt, root: Path):
                 sem = "未解析（候选证据不足）"
         display = sem or str(row.get("GZBD_eff") or row.get("GZBD"))
         dist_c[display] += 1
+        semantic_c_by_id[int(row["_src_id"])] = display
         n_c += int(sem != raw)
 
     dist_s = Counter()
@@ -114,8 +137,10 @@ def _expected_product_semantics(conv8, l1_flt, root: Path):
             graphic=fault_ev.get(int(row["_src_id"])), fallback=raw,
             resolve_code_semantic=not sheet_mapping)
         dist_s[sem] += 1
+        semantic_s_by_id[int(row["_src_id"])] = sem
         n_s += int(sem != raw)
-    return dist_s, dist_c, n_s, n_c
+    result = (dist_s, dist_c, n_s, n_c)
+    return result + ((semantic_s_by_id, semantic_c_by_id) if with_ids else ())
 
 
 def filter_contact_l1(l1_bnd, sheet_key: str, root: Path, *, store=None, cb=None):
@@ -282,7 +307,7 @@ def check_consistency(lite_dir: str | Path,
     gdf_u, rep_u = adapters.adapt_geologic_units(feats_u, rmap, zorder_table())
     gdf_c, _ = adapters.adapt_contacts(feats_c)
     gdf_s, _ = adapters.adapt_shear_structures(feats_s)
-    gdf_a, _ = adapters.adapt_site_observations(feats_a)
+    gdf_a, rep_a = adapters.adapt_site_observations(feats_a)
 
     # ② 几何多重集相等
     geo_ok = True
@@ -319,37 +344,68 @@ def check_consistency(lite_dir: str | Path,
     rep("C4 SDS.name==L1.GZEAB", n_hit == n_tot,
         f"{n_hit}/{n_tot} 非空名一致（Lite 空名 {int((gdf_s['GZEAB']=='').sum())}）")
 
-    # ⑤ 产状角度（点位键 join：GZBBAC/GZBBAD == L1）
+    # ⑤ 产状角度（点位键 join：GZBBAC + GZBBAD 区间 == L1）
+    # 双侧共用共享区间解析器：区间比较上下限，不再对 '35–40' float() 失败后跳过；
+    # 任一侧有有效测量而另一侧缺测/非法即判失配，缺测绝不冒充 0°。
+    def _dip_interval(row, *, adapted: bool):
+        if adapted:
+            m, _ = adapters.classify_dip_value(row.get("dip"))
+            if m is None:
+                m, _ = adapters.classify_dip_value(row.get("dip_raw"))
+            if m is None:
+                return None
+            hi_v = row.get("dip_hi")
+            if hi_v is not None and not gpd.pd.isna(hi_v):
+                hi_m, _ = adapters.classify_dip_value(hi_v)
+                if hi_m is None or hi_m.is_range or hi_m.lower < m.lower:
+                    return "invalid"
+                return (float(m.lower), float(hi_m.lower))
+            return (float(m.lower), float(m.lower))
+        m, _ = adapters.classify_dip_value(row.get("GZBBAD"))
+        if m is None:
+            return None
+        return (float(m.lower), float(m.lower if m.upper is None else m.upper))
+
     l1_att_map = {}
     for _, r in l1_att.iterrows():
         g = r.geometry
-        try:
-            _dip = float(r["GZBBAD"])
-        except (TypeError, ValueError):
-            _dip = None  # 空倾角行保留位置键（dip 比对跳过）——
-            # 2026-09-29 修正：初版 continue 致 lite 侧判 missing（9 点误报）
         l1_att_map[(round(g.x, 9), round(g.y, 9))] = (
-            float(r["GZBBAC"]) % 360.0, _dip)  # 双侧同口径 %360
-    n_bad = n_miss = 0
+            float(r["GZBBAC"]) % 360.0, _dip_interval(r, adapted=False))
+    n_bad = n_miss = n_range = n_missing_dip = 0
     for _, r in gdf_a.iterrows():
         k = (round(r.geometry.x, 9), round(r.geometry.y, 9))
         if k not in l1_att_map:
             n_miss += 1
             continue
-        az, dip = l1_att_map[k]
+        az, l1_iv = l1_att_map[k]
         # 单位圆规范化同口径（build 侧 GZBBAC%360；360≡0，奥依亚依拉克 1 点首遇）
         if abs((r["dip_az"] % 360.0) - az) > 1e-6:
             n_bad += 1
             continue
-        # dip 双侧任一缺省（空倾角行）→ 跳过 dip 比对（缺省如实登记非失配）
-        try:
-            _rdip = None if r["dip"] is None else float(r["dip"])
-        except (TypeError, ValueError):
-            _rdip = None
-        if dip is not None and _rdip is not None and abs(_rdip - dip) > 1e-6:
+        lite_iv = _dip_interval(r, adapted=True)
+        if l1_iv is not None and l1_iv[0] != l1_iv[1]:
+            n_range += 1
+        if lite_iv is None or l1_iv is None:
+            if lite_iv != l1_iv:
+                n_bad += 1
+            else:
+                # 双侧均无有效倾角（缺测或原生畸形已登记）→ 位置/倾向保留
+                n_missing_dip += 1
+            continue
+        if lite_iv == "invalid" or abs(lite_iv[0] - l1_iv[0]) > 1e-6 \
+                or abs(lite_iv[1] - l1_iv[1]) > 1e-6:
             n_bad += 1
-    rep("C5 产状角度一致", n_bad == 0 and n_miss == 0,
-        f"mismatch={n_bad} missing={n_miss}（{len(gdf_a)}"
+            continue
+        # 规范化注记列与数值区间一致（防标签与数值分叉）
+        if "dip_label" in r:
+            expected_lbl = (f"{lite_iv[0]:g}–{lite_iv[1]:g}"
+                            if lite_iv[0] != lite_iv[1] else f"{lite_iv[0]:g}")
+            if str(r.get("dip_label") or "") != expected_lbl:
+                n_bad += 1
+    bad_dip_n = int(rep_a.get("bad_dip") or 0)
+    rep("C5 产状角度一致", n_bad == 0 and n_miss == 0 and bad_dip_n == 0,
+        f"mismatch={n_bad} missing={n_miss} ranges={n_range}"
+        f" missing_dip={n_missing_dip} bad_dip={bad_dip_n}（{len(gdf_a)}"
         f"{'/' + str(_exp[3]) if _exp[3] is not None else ''}）")
 
     # ⑥ 产品语义分布一致。L1 是标定原标签层；codebook 人工裁定或
@@ -357,13 +413,31 @@ def check_consistency(lite_dir: str | Path,
     # 权威梯求出期望产品标签，再与 Lite 比较，不能把这类纠错误报成漂移。
     dist_s = Counter(gdf_s["structural_type"])
     dist_c = Counter(gdf_c["sem_label"])
-    dist_s_l1, dist_c_l1, n_s_resolved, n_c_resolved = \
-        _expected_product_semantics(conv8, l1_flt, l1_dir.parent.parent)
-    rep("C6 产品语义分布一致（codebook/视觉证据解析后）",
-        dist_s == dist_s_l1 and dist_c == dist_c_l1,
+    dist_s_l1, dist_c_l1, n_s_resolved, n_c_resolved, semantic_s_by_id, semantic_c_by_id = \
+        _expected_product_semantics(
+            conv8, l1_flt, l1_dir.parent.parent, with_ids=True)
+    from ..convert import ids as _ids
+    native_c_ids = _ids.contact_ids(l1_bnd)
+    fault_ord = _ids.fault_seg_ordinals(l1_flt)
+    expected_c = {native_c_ids[idx]: value for idx, value in semantic_c_by_id.items()
+                  if idx in native_c_ids}
+    expected_s = {_ids.sds_id(*fault_ord[idx]): value
+                  for idx, value in semantic_s_by_id.items() if idx in fault_ord}
+    actual_c = {str(row["contact_id"]): str(row["sem_label"])
+                for _, row in gdf_c.iterrows()}
+    actual_s = {str(row["FEATUREID"]): str(row["structural_type"])
+                for _, row in gdf_s.iterrows()}
+    identity_issues = (semantic_identity_mismatches(actual_s, expected_s)
+                       + semantic_identity_mismatches(actual_c, expected_c))
+    duplicate_ids = ((len(gdf_s) - len(actual_s)) + (len(gdf_c) - len(actual_c)))
+    c6_ok = (dist_s == dist_s_l1 and dist_c == dist_c_l1
+             and not identity_issues and duplicate_ids == 0)
+    rep("C6 产品语义逐要素一致（codebook/视觉证据解析后）", c6_ok,
         f"SDS {'=' if dist_s == dist_s_l1 else '≠'}"
         f"（解析 {n_s_resolved}） / Contact "
-        f"{'=' if dist_c == dist_c_l1 else '≠'}（解析 {n_c_resolved}）")
+        f"{'=' if dist_c == dist_c_l1 else '≠'}（解析 {n_c_resolved}）；"
+        f"逐ID问题={len(identity_issues)} 重复ID={duplicate_ids} "
+        f"样例={identity_issues[:3]}")
 
     # C7 断层产状测量点视图（09-27 裁定新增）：计数=b 数；点位==L1 独立重算垂足
     import json as _json

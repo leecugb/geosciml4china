@@ -6,6 +6,8 @@
 from __future__ import annotations
 
 import math
+import numbers
+from typing import TYPE_CHECKING
 from urllib.parse import unquote
 
 import geopandas as gpd
@@ -16,7 +18,45 @@ from .codemap import (UnitEntry, feature_id, hex_to_rgb,
 from .sources import props
 from ..convert import model
 
+if TYPE_CHECKING:
+    from ..semantics.dip import DipMeasurement
+
 CRS = "EPSG:4326"
+
+# 缺测标记（与 render/fault_measure.py 的 unknown 缺省口径一致）；
+# 其余不可解析非空文本一律按非法值登记，绝不冒充缺测或 0°。
+MISSING_DIP_TOKENS = frozenset({"", "nan", "none", "null", "unknown"})
+
+
+def classify_dip_value(value) -> tuple[DipMeasurement | None, str]:
+    """Classify a dip annotation as ``(measurement, 'valid'|'missing'|'invalid')``.
+
+    Reuses the shared range-aware parser (``semantics.dip``) so true intervals,
+    decimal dips and legal 0° remain measurements, while missing values and
+    malformed/out-of-[0,90] annotations stay distinct and fail closed.
+    Imported lazily because ``semantics/__init__`` → ``materialize`` imports
+    ``render.pdf_writer`` (which imports this module).
+    """
+    from ..semantics.dip import DipMeasurement, parse_fault_dip_annotation
+
+    if value is None:
+        return None, "missing"
+    try:
+        if bool(gpd.pd.isna(value)):
+            return None, "missing"
+    except (TypeError, ValueError):
+        pass
+    if isinstance(value, numbers.Real) and not isinstance(value, bool):
+        number = float(value)
+        if math.isfinite(number) and 0.0 <= number <= 90.0:
+            return DipMeasurement(str(value), number, None, "single",
+                                  f"{number:g}"), "valid"
+        return None, "invalid"
+    text = str(value).strip()
+    if text.lower() in MISSING_DIP_TOKENS:
+        return None, "missing"
+    measurement = parse_fault_dip_annotation(text)
+    return (measurement, "valid") if measurement is not None else (None, "invalid")
 
 
 def _frame(rows: list[dict]) -> gpd.GeoDataFrame:
@@ -134,16 +174,40 @@ def adapt_site_observations(features: list[dict]) -> tuple[gpd.GeoDataFrame, dic
     """site_observation_view → 产状层（render_attitude_layer 契约）。
 
     GZBBAB=symbolRotation（走向，实证 125↔'215∠46'）；
-    GZBBAC=(rot+90)%360；GZBBAD=float(observedValue or 0)。
+    GZBBAC=(rot+90)%360；倾角经共享区间解析器（semantics.dip）落定：
+    - 合法单值（含 0°）与小数：dip=原值、dip_hi=None、dip_label=规范化文本；
+    - 合法区间：dip=下限、dip_hi=上限、dip_raw=原文、dip_label=lower–upper；
+    - 缺测（空/NaN/unknown）：dip=None、dip_status='missing'，绝不补 0；
+    - 非法/超域 [0,90]：dip=None、dip_status='invalid'，计入 bad_dip 并留明细。
     2026-09-28：sem_type 透传（Pt1 片麻理等宿主裁定语义在渲染层生效）。"""
-    rows, bad_val = [], 0
+    rows, bad_val, missing_val = [], 0, 0
+    bad_details = []
     for feat in features:
         p = props(feat)
         rot = float(p.get("symbolRotation") or 0.0)
-        try:
-            dip = float(p.get("observedValue") or 0.0)
-        except (TypeError, ValueError):
-            dip, bad_val = 0.0, bad_val + 1
+        obs_id = feature_id(p.get("identifier_value") or "")
+        raw_obs = p.get("observedValue")
+        measurement, dip_status = classify_dip_value(raw_obs)
+        if measurement is not None:
+            dip = float(measurement.lower)
+            dip_hi = (float(measurement.upper)
+                      if measurement.upper is not None else None)
+            dip_raw = measurement.raw
+            dip_label = measurement.normalized
+            dip_kind = measurement.kind
+        else:
+            dip = dip_hi = None
+            dip_raw = "" if raw_obs is None else str(raw_obs).strip()
+            dip_label = dip_kind = ""
+            if dip_status == "invalid":
+                bad_val += 1
+                bad_details.append({
+                    "obs_id": obs_id,
+                    "observedValue": dip_raw,
+                    "reason": "unparseable_or_out_of_[0,90]",
+                })
+            else:
+                missing_val += 1
         sem = str(p["sem_type"]) if p.get("sem_type") else None
         linear = (p.get("structure_kind") == "lineation"
                   or p.get("observedProperty") == "linear orientation")
@@ -152,20 +216,26 @@ def adapt_site_observations(features: list[dict]) -> tuple[gpd.GeoDataFrame, dic
         else:
             dip_az = ((90.0 - rot) % 360.0 if linear else (rot + 90.0) % 360.0)
         rows.append({
-            # 2026-10-03 渲染完全基于地质语义：测量契约字段更名（脱离
-            # MapGIS 字段名）——GZBBAB→strike_az（走向）、GZBBAC→dip_az
-            # （倾向）、GZBBAD→dip（倾角）；渲染器旧名回退保留（遗留）
+            # 2026-10-03 语义契约字段（strike_az/dip_az/dip）优先，
+            # 旧名 GZBBAB/GZBBAC/GZBBAD 回退（遗留 MapGIS 层）
             "strike_az": rot,
             "dip_az": float(dip_az),
             "dip": dip,
+            "dip_hi": dip_hi,
+            "dip_raw": dip_raw,
+            "dip_label": dip_label,
+            "dip_kind": dip_kind,
+            "dip_status": dip_status,
             "GZBBGA": str(p.get("genericSymbolizer") or ""),
             "sem_type": sem,
-            "obs_id": feature_id(p.get("identifier_value") or ""),
+            "obs_id": obs_id,
             "label": p.get("label"),
             "geometry": shape(feat["geometry"]),
         })
     gdf = _frame(rows)
-    return gdf, {"count": len(gdf), "bad_dip": bad_val}
+    return gdf, {"count": len(gdf), "bad_dip": bad_val,
+                 "missing_dip": missing_val,
+                 "bad_dip_details": bad_details}
 
 
 def adapt_specimens(features: list[dict]) -> tuple[gpd.GeoDataFrame, gpd.GeoDataFrame, dict]:

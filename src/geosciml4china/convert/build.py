@@ -830,11 +830,19 @@ def assemble_faults(sample: Optional[int] = None) -> List[FaultRec]:
                           a_label=ids.a_designation(a_ids),
                           note_label=("注释①" if _nid is not None else "")))
 
-    # 走滑钩旋向 → slip_sense（2026-10-02 接线：空间识别 CSV 消费——auxchain
-    # 产出 _fault_hooks_<key>.csv，按区间段号展开；旋向=垂足区间内区段的
-    # 运动学性质（钩对表征所属断层的某段，用户想法 2026-10-01）；
-    # 左行→sinistral / 右行→dextral，区间跨度随注记出站）
-    slip_by_seg: Dict[int, str] = {}
+    # 走滑钩旋向：转换与DecisionStore共用同一个唯一性聚合器，禁止按CSV行序
+    # 后写覆盖。点层和098线层的所有左右行证据一起归集；混合/未知均留空。
+    from ..calibrate.decisions import strike_slip_sense_evidence
+    _native_slip = strike_slip_sense_evidence(config.SHEET_ROOT, config.SHEET_KEY)
+    slip_by_seg: Dict[int, str] = {
+        seg: {"左行": "sinistral", "右行": "dextral"}.get(sense, "")
+        for seg, (sense, _refs) in _native_slip.items()
+    }
+    slip_refs_by_seg = {seg: refs for seg, (_sense, refs) in _native_slip.items()}
+    slip_unresolved = {seg for seg, (sense, refs) in _native_slip.items()
+                       if not sense and refs}
+    if slip_unresolved:
+        print(f"  ⚠ 走滑钩旋向未形成唯一左右行结论: {len(slip_unresolved)} 段——留空交裁定")
     slip_span_by_seg: Dict[int, str] = {}
     _hpath = config.SHEET_ROOT / f"_fault_hooks_{config.SHEET_KEY}.csv"
     if _hpath.exists():
@@ -842,35 +850,10 @@ def assemble_faults(sample: Optional[int] = None) -> List[FaultRec]:
         for _, _hr in _hdf.iterrows():
             _segs = [int(x) for x in str(_hr.get("segs") or "").split(",")
                      if x.strip()]
-            _sense = ("sinistral" if str(_hr["sense"]) == "左行" else "dextral")
             _span = (f"（滑移区段 {float(_hr['foot_arc1_m'])/1000:.1f}–"
                      f"{float(_hr['foot_arc2_m'])/1000:.1f}km）")
             for _sg in _segs:
-                slip_by_seg[_sg] = _sense
                 slip_span_by_seg[_sg] = _span
-    # 线层走滑钩接线（2026-10-14 F126 渲染缺钩案）：LDZOFBB098 走滑指示线
-    # 解析产物 _line_aux_slip_<key>.csv（逐钩 fault×seg×sense）——与点层钩对
-    # 同为直读运动学证据；点层已载段优先、缺段补入；双通道异判→冲突登记
-    # 留空不伪出站（准确性优先）
-    _ls_path = config.SHEET_ROOT / f"_line_aux_slip_{config.SHEET_KEY}.csv"
-    if _ls_path.exists():
-        _lsdf = pd.read_csv(_ls_path, dtype=str)
-        _ls_conf = 0
-        for _, _lr in _lsdf.iterrows():
-            try:
-                _sg2 = int(_lr["seg"])
-            except (TypeError, ValueError):
-                continue
-            _s2 = "sinistral" if str(_lr["sense"]) == "左行" else "dextral"
-            if _sg2 in slip_by_seg and slip_by_seg[_sg2] != _s2:
-                print(f"  ⚠ 走滑双通道冲突 seg{_sg2}: 点层"
-                      f"{slip_by_seg[_sg2]} vs 线层{_s2}——留空交裁定")
-                slip_by_seg[_sg2] = ""
-                _ls_conf += 1
-            else:
-                slip_by_seg[_sg2] = _s2
-        if _ls_conf:
-            print(f"  ⚠ 线层走滑接线: {_ls_conf} 段双通道冲突留空")
 
     out: List[FaultRec] = []
     for i, (_, row) in enumerate(gdf.iterrows()):
@@ -884,7 +867,6 @@ def assemble_faults(sample: Optional[int] = None) -> List[FaultRec]:
         # 不可信」）：钩通道（点层钩对+线层走滑指示线）为唯一权威源；
         # GZELD 回退通道撤销（原 P1-1 契约审计通道）——GZELD 码不再
         # 产出 movementSense，仅留属性记录
-        _slip = slip_by_seg.get(seg_idx, "")
         # faultType消费最终codebook中的逐段冻结投影；DecisionRecord用于
         # 核验projection的码值、语义和decision_hash，并保留证据/状态。
         # 码级经验分布不回填段级视觉或unknown。旧项目缺库时才走兼容sidecar。
@@ -898,6 +880,15 @@ def assemble_faults(sample: Optional[int] = None) -> List[FaultRec]:
         _sheet_fault_mapping = mapping.sheet_mapping_exists()
         _decision_record = (_decision_store.require("GZEEB", seg_idx)
                             if _decision_store is not None else None)
+        _slip = slip_by_seg.get(seg_idx, "")
+        # 显式人工否定冲突存在时，独立旋向轴也失败关闭；普通review、人工逆断层
+        # 或合法斜滑本身不构成否定，不能抹掉唯一且合法的钩证据。
+        _slip_negated = bool(
+            _decision_record is not None
+            and "explicit_feature_negation" in _decision_record.conflict_refs
+            and _slip)
+        if _slip_negated:
+            _slip = ""
         if _decision_record is not None:
             _ft_src = _cb_mod.semantic_from_decision(_cb, _decision_record)
         else:
@@ -942,6 +933,11 @@ def assemble_faults(sample: Optional[int] = None) -> List[FaultRec]:
         notes: List[str] = []
         if _gnote_fault:
             notes.append(_gnote_fault)
+        if seg_idx in slip_unresolved:
+            _refs = "；".join(slip_refs_by_seg.get(seg_idx, ()))
+            notes.append(f"走滑钩旋向证据未形成唯一左右行结论，movementSense留空（{_refs}）")
+        if _slip_negated:
+            notes.append("存在显式人工否定冲突；钩旋向原生证据保留，movementSense不发射")
         if _visual_level:
             _level_note = f"断层级别：图形线宽={_visual_level}"
             if _attribute_level:
@@ -1521,11 +1517,24 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", choices=["gml", "lite", "pending"], default=None)
     parser.add_argument("--sample", type=int, default=None)
+    parser.add_argument("--allow-legacy-missing-decision-store", action="store_true",
+                        help="显式允许无DecisionStore的旧项目兼容转换")
     parser.add_argument("--sheet", choices=[s.key for s in list_sheets()],
                         default="kurgan")
     args = parser.parse_args()
 
     config.init_sheet(args.sheet)  # 图幅参数集切换（一切装载之前）
+    from .decisions import require_store
+    try:
+        snapshot = require_store(
+            config.SHEET_ROOT, args.sheet,
+            allow_legacy_missing=args.allow_legacy_missing_decision_store)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"!! DecisionStore/codebook 快照门中止：{exc}")
+        return 2
+    if snapshot is None:
+        print("!! 显式旧项目兼容：DecisionStore整库缺席；仅在显式开关下继续，"
+              "产品不得标记为当前标定快照")
 
     _stale = _stale_inputs()
     if _stale:

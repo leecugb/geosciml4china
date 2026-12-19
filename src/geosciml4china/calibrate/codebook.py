@@ -8,9 +8,11 @@
 **codebook_<key>.json 就是 codebook**——L2 码级语义的单一权威工件：
   · 生产：校准域产物（code_semantics_map/boundary_semantics_map/
     gzeld_semantics_map 三 CSV）+ 图幅注册表 + 包数据全局先验合并生成；
-  · 用户修改：直接编辑 JSON（user_semantic/user_note 字段跨轮保留）；
-  · 消费：convert.build 以 codebook 为唯一语义基础；codebook 缺席时回退
-    现行 L1 通道（向后兼容，PyPI/CI 极简环境不受影响）。
+  · 用户修改：直接编辑 JSON（user_semantic/user_note 字段跨轮保留）；保留不等于获得产品
+    效力——GZBD/GZEEB 的 registry/user_semantic 仅作核验，正式逐要素人工语义须走
+    gzbd_overrides/fault_type_overrides 并重跑 prepare；GZBBGA/GZCE 按既定规则消费；
+  · 消费：convert.build 以 codebook 为唯一语义基础；仅显式兼容开关允许无DecisionStore
+    旧项目回退现行 L1 通道（向后兼容，PyPI/CI 极简环境不受影响）。
 
   接触/断层域（2026-11-21最新裁定）：段级视觉与自支持先形成DecisionRecord，
   再按semantic非空段经验MLE拟合codebook；注册表和早先人工仅核验。
@@ -27,6 +29,7 @@ import datetime
 from collections import Counter
 from dataclasses import replace
 from functools import lru_cache
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -481,7 +484,8 @@ def _direct_unconformity_donor(record, semantic: str) -> bool:
 
 
 @lru_cache(maxsize=32)
-def _conditional_unit_pair_products(root: str, sheet_key: str, store_sha256: str) -> dict:
+def _conditional_unit_pair_products_cached(
+        root: str, sheet_key: str, store_sha256: str, boundary_sha256: str) -> dict:
     """Derive conditional fallbacks from direct visual siblings of one unit pair."""
     from .decisions import load_decision_store, records_by_domain
 
@@ -519,6 +523,17 @@ def _conditional_unit_pair_products(root: str, sheet_key: str, store_sha256: str
             "store_sha256": store_sha256,
         }
     return conditional
+
+
+def _boundary_sides_sha256(root: str) -> str:
+    path = Path(root) / "_boundary_sides.csv"
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "missing"
+
+
+def _conditional_unit_pair_products(root: str, sheet_key: str, store_sha256: str) -> dict:
+    """Cache conditional products by DecisionStore AND current side evidence bytes."""
+    return _conditional_unit_pair_products_cached(
+        root, sheet_key, store_sha256, _boundary_sides_sha256(root))
 
 
 def _code_fallback_from_entry(entry, family: str) -> str:

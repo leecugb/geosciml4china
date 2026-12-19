@@ -13,6 +13,7 @@ from geosciml4china.grg import (
     composite_score,
     get_default_grammar,
 )
+from geosciml4china.grg.evaluator import constraint_match
 
 
 def _fault_descriptor(relation="same_side"):
@@ -22,6 +23,22 @@ def _fault_descriptor(relation="same_side"):
         "tick_groups": [{"count": 2, "side": "above"}, {"count": 2, "side": "above"}],
         "n_arrows": 1,
         "arrow_tick_relation": relation,
+    }
+
+
+def _strike_descriptor(lateral_features=None, supplied_sense="sinistral"):
+    if lateral_features is None:
+        lateral_features = [
+            {"side": "above", "dir": "left"},
+            {"side": "below", "dir": "right"},
+        ]
+    return {
+        "main_rhythm": "solid",
+        "strike_slip_sense": supplied_sense,
+        "lateral_features": lateral_features,
+        "n_tick_groups": 0,
+        "n_triangles": 0,
+        "rails": [{"rhythm": "solid", "is_main": True}],
     }
 
 
@@ -50,6 +67,63 @@ def test_fault_side_relations_produce_distinct_candidates():
     assert normal[0].evidence_ref.startswith(
         f"grg://sha256/{grammar.sha256}/expressions/GEO-EXPR-NORMAL-FAULT")
     assert all(x.passed for x in normal[0].constraint_results)
+
+
+def test_strike_slip_candidate_uses_validated_opposite_lateral_directions():
+    grammar = get_default_grammar()
+    matches = grammar.evaluate(_strike_descriptor())
+    match = next(x for x in matches
+                 if x.expression_id == "GEO-EXPR-STRIKE-SLIP-SINISTRAL")
+    assert match.status == "candidate"
+    assert match.evidence_gate_status == "not_evaluated"
+    sense = next(x for x in match.constraint_results if x.key == "strike_slip_sense")
+    assert sense.actual == "sinistral"
+    assert sense.passed
+
+
+@pytest.mark.parametrize("lateral_features", [
+    [{"side": "above", "dir": "left"}, {"side": "below", "dir": "left"}],
+    [{"side": "above", "dir": "right"}, {"side": "below", "dir": "right"}],
+    [{"side": "above", "dir": "right"}, {"side": "below", "dir": "left"}],
+    [{"side": "above", "dir": "forward"}, {"side": "below", "dir": "right"}],
+    [{"side": "above", "dir": ["left"]}, {"side": "below", "dir": "right"}],
+    ["not-a-feature", {"side": "below", "dir": "right"}],
+    [{"side": "above"}, {"side": "below", "dir": "right"}],
+    [{"side": "above", "dir": ""}, {"side": "below", "dir": "right"}],
+    [{"side": "above", "dir": "left"}, {"side": "above", "dir": "right"}],
+    [
+        {"side": "above", "dir": "left"},
+        {"side": "below", "dir": "right"},
+        {"side": "above", "dir": "right"},
+    ],
+])
+def test_invalid_strike_slip_lateral_evidence_fails_closed(lateral_features):
+    grammar = get_default_grammar()
+    descriptor = _strike_descriptor(lateral_features)
+    matches = grammar.evaluate(descriptor)
+    assert "GEO-EXPR-STRIKE-SLIP-SINISTRAL" not in {
+        x.expression_id for x in matches
+    }
+
+
+def test_strike_slip_raw_direction_gate_rejects_contradictory_supplied_sense():
+    expression = next(
+        x for x in get_default_grammar().expressions
+        if x.expression_id == "GEO-EXPR-STRIKE-SLIP-SINISTRAL"
+    )
+    lateral_expected = expression.constraints["lateral_features"]
+    valid = _strike_descriptor()
+    same_direction = _strike_descriptor([
+        {"side": "above", "dir": "left"},
+        {"side": "below", "dir": "left"},
+    ])
+    dextral_mislabeled = _strike_descriptor([
+        {"side": "above", "dir": "right"},
+        {"side": "below", "dir": "left"},
+    ])
+    assert constraint_match(valid, "lateral_features", lateral_expected)
+    assert not constraint_match(same_direction, "lateral_features", lateral_expected)
+    assert not constraint_match(dextral_mislabeled, "strike_slip_sense", "sinistral")
 
 
 def test_missing_descriptor_fields_fail_closed_without_legacy_fallback():

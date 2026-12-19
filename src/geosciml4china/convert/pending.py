@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 from pathlib import Path
 
 from . import config, mapping
@@ -62,7 +63,92 @@ def _fallback_section(lines: list, fb_csv: Path) -> None:
     lines.append("")
 
 
-def write(path: Path) -> None:
+def decision_queue_document(root: Path, sheet_key: str) -> dict:
+    """Project the frozen review/unresolved and inheritance-conflict queues."""
+    from .decisions import load_store
+    root = Path(root)
+    store = load_store(root, sheet_key)
+    review = []
+    for raw in (store.payload.get("decisions", []) if store is not None else []):
+        if not (raw.get("status") in ("review", "unresolved")
+                or raw.get("review_required") or raw.get("conflict_refs")):
+            continue
+        review.append({
+            "domain": str(raw.get("domain") or ""),
+            "feature_id": int(raw["feature_id"]),
+            "native_code": str(raw.get("native_code") or ""),
+            "status": str(raw.get("status") or ""),
+            "source": str(raw.get("source") or ""),
+            "relation": str(raw.get("relation") or ""),
+            "semantic": str(raw.get("semantic") or ""),
+            "review_required": bool(raw.get("review_required")),
+            "conflict_refs": list(raw.get("conflict_refs") or []),
+            "decision_hash": str(raw.get("decision_hash") or ""),
+        })
+    review.sort(key=lambda row: (row["domain"], row["feature_id"]))
+
+    inherited = []
+    cb_path = root / f"codebook_{sheet_key}.json"
+    codebook = (json.loads(cb_path.read_text(encoding="utf-8"))
+                if cb_path.is_file() else {})
+    for domain, products in (codebook.get("decision_products") or {}).items():
+        for feature_id, product in products.items():
+            if not product.get("inheritance_conflict"):
+                continue
+            inherited.append({
+                "domain": str(domain), "feature_id": int(feature_id),
+                "native_code": str(product.get("native_code") or ""),
+                "status": str(product.get("status") or ""),
+                "product_basis": str(product.get("product_basis") or ""),
+                "semantic": str(product.get("semantic") or ""),
+                "reason": str(product.get("inheritance_conflict_reason") or ""),
+                "decision_hash": str(product.get("decision_hash") or ""),
+            })
+    inherited.sort(key=lambda row: (row["domain"], row["feature_id"]))
+    document = {
+        "schema": "geosciml4china/decision-review-queue/v1",
+        "sheet": sheet_key,
+        "store_sha256": str(store.payload.get("store_sha256") or "") if store is not None else "",
+        "counts": {"decision_review": len(review), "inheritance_conflict": len(inherited)},
+        "decision_review": review,
+        "inheritance_conflicts": inherited,
+    }
+    canonical = json.dumps(document, ensure_ascii=False, sort_keys=True,
+                           separators=(",", ":")).encode("utf-8")
+    document["sha256"] = hashlib.sha256(canonical).hexdigest()
+    return document
+
+
+def _decision_queue_section(lines: list, document: dict) -> None:
+    counts = document["counts"]
+    lines.extend([
+        "## DecisionRecord 复核队列（review / unresolved / 开放冲突）", "",
+        f"<!-- decision-queue-sha256:{document['sha256']} -->", "",
+        f"决策复核 {counts['decision_review']} 条；继承冲突 {counts['inheritance_conflict']} 条。"
+        "这些条目不是 confirmed 编图错误，也不是独立地质准确率样本。", "",
+        "| 域 | 要素ID | 原码 | 状态 | 来源 | 关系 | 决策候选 | DecisionRecord SHA-256 |",
+        "|---|---:|---|---|---|---|---|---|",
+    ])
+    for row in document["decision_review"]:
+        lines.append(
+            f"| {row['domain']} | {row['feature_id']} | {row['native_code']} "
+            f"| {row['status']} | {row['source']} | {row['relation']} "
+            f"| {row['semantic']} | {row['decision_hash']} |")
+    lines.extend(["", "### codebook 继承冲突（继承不回写直接证据）", "",
+                  "| 域 | 要素ID | 原码 | 产品依据 | 继承语义 | 冲突原因 | DecisionRecord SHA-256 |",
+                  "|---|---:|---|---|---|---|---|"])
+    for row in document["inheritance_conflicts"]:
+        lines.append(
+            f"| {row['domain']} | {row['feature_id']} | {row['native_code']} "
+            f"| {row['product_basis']} | {row['semantic']} | {row['reason']} "
+            f"| {row['decision_hash']} |")
+    lines.append("")
+
+
+def write(path: Path, root: Path | None = None, sheet_key: str | None = None) -> None:
+    root = Path(root) if root is not None else config.SHEET_ROOT
+    sheet_key = sheet_key or config.SHEET_KEY
+    queue = decision_queue_document(root, sheet_key)
     items = mapping.pending()
     lines = [
         f"# GeoSciML 待定映射裁定单（{config.SHEET_TITLE}）",
@@ -88,6 +174,7 @@ def write(path: Path) -> None:
         lines.append("")
         machine[ref] = None
     _fallback_section(lines, config.SHEET_ROOT / "_gzbd_special_fallback.csv")
+    _decision_queue_section(lines, queue)
     lines.append("---")
     lines.append("")
     lines.append("```json")

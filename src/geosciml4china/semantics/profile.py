@@ -46,6 +46,9 @@ class SheetProfile:
     aux_dip_annotation_categories: list = field(default_factory=list)
     aux_dip_annotation_style_match: bool = False
     aux_dip_annotation_max_pair_m: float = 2000.0
+    # BB099标本类别按规范主题分轴；自定义类别词不能落入else后被当成泥火山。
+    fossil_categories: list = field(default_factory=list)
+    mudvolcano_categories: list = field(default_factory=list)
 
 
 PROFILES: dict[str, SheetProfile] = {

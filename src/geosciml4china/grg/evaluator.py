@@ -6,6 +6,19 @@ from typing import Any, Mapping
 from .model import ConstraintResult, ExpressionMatch, Grammar
 
 
+def _lateral_pair(desc: Mapping[str, Any]) -> tuple[Any, Any] | None:
+    """Return the single above/below direction pair, or None if malformed."""
+    features = desc.get("lateral_features")
+    if (not isinstance(features, (list, tuple)) or len(features) != 2
+            or not all(isinstance(feature, Mapping) for feature in features)):
+        return None
+    above = [feature for feature in features if feature.get("side") == "above"]
+    below = [feature for feature in features if feature.get("side") == "below"]
+    if len(above) != 1 or len(below) != 1:
+        return None
+    return above[0].get("dir"), below[0].get("dir")
+
+
 def _actual_value(desc: Mapping[str, Any], key: str) -> Any:
     """Expose derived values used by the legacy descriptor contract."""
     if key == "accompanying_dot_rails":
@@ -13,6 +26,16 @@ def _actual_value(desc: Mapping[str, Any], key: str) -> Any:
                    if rail.get("rhythm") == "dotted")
     if key == "lateral_features":
         return desc.get(key, [])
+    if key == "strike_slip_sense" and "lateral_features" in desc:
+        # A cached/supplied sense must not override contradictory raw directions.
+        pair = _lateral_pair(desc)
+        if pair is None:
+            return None
+        if pair == ("left", "right"):
+            return "sinistral"
+        if pair == ("right", "left"):
+            return "dextral"
+        return "strike_slip_unresolved"
     return desc.get(key)
 
 
@@ -36,9 +59,8 @@ def constraint_match(desc: Mapping[str, Any], key: str, expected: Any) -> bool:
     if key == "accompanying_dot_rails":
         return (actual == 0) if expected == 0 else (actual >= expected)
     if key == "lateral_features":
-        above = [x for x in actual if x.get("side") == "above" and x.get("dir")]
-        below = [x for x in actual if x.get("side") == "below" and x.get("dir")]
-        return len(actual) == 2 and len(above) == 1 and len(below) == 1
+        pair = _lateral_pair(desc)
+        return pair in (("left", "right"), ("right", "left"))
     if key == "primitive_types":
         actual_types = set(desc.get("unified_types", []) or desc.get("primitive_types", []))
         expected_types = set(expected)

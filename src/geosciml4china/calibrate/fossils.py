@@ -59,6 +59,19 @@ def ang_dev(a, conv):
     return min(d, 360.0 - d)
 
 
+def specimen_category_map(profile) -> dict[str, str]:
+    """Map declared native category labels to canonical specimen themes."""
+    fossil = list(getattr(profile, "fossil_categories", None)
+                  or [model.SPECIMEN_KINDS["fossil"]])
+    mudvolcano = list(getattr(profile, "mudvolcano_categories", None)
+                      or [model.SPECIMEN_KINDS["mudvolcano"]])
+    overlap = set(fossil) & set(mudvolcano)
+    if overlap:
+        raise ValueError(f"化石/泥火山类别配置重叠: {sorted(overlap)}")
+    return {**{str(value): "fossil" for value in fossil},
+            **{str(value): "mudvolcano" for value in mudvolcano}}
+
+
 def calibrate_fossils(sheet_key: str, out_dir=None) -> dict:
     sh = get_sheet(sheet_key)
     prof = get_profile(sh.key)
@@ -142,22 +155,22 @@ def calibrate_fossils(sheet_key: str, out_dir=None) -> dict:
                  if g is not None and not g.is_empty]
 
     rows, conflicts = [], []
-    # 类别参数化（2026-10-02 泛化审计）：图幅类别名随幅（aux_filter 先例）
-    _fossil_cats = list(getattr(prof, "fossil_categories", None)
-                        or [model.SPECIMEN_KINDS["fossil"], model.SPECIMEN_KINDS["mudvolcano"]])
-    targets = wt[wt["CHFCEC"].isin(_fossil_cats)]
+    # 类别参数化且保留规范主题；自定义“古生物”等不得落入泥火山else分支。
+    _category_kind = specimen_category_map(prof)
+    targets = wt[wt["CHFCEC"].isin(_category_kind)]
     pts_cache = {}
     for idx, r in targets.iterrows():
         g = r.geometry
         if g is None or g.is_empty:
             continue
         cat = str(r["CHFCEC"])
+        kind = _category_kind[cat]
         sn = str(int(r["symbol_no"]))
         sem = sem_of.get(sn)
         hc, hl, hdist, method = host(g.x, g.y)
         checks, viol = [], []
         # A 宿主相容
-        if cat == model.SPECIMEN_KINDS["fossil"]:
+        if kind == "fossil":
             if hl == "sediment":
                 checks.append(f"宿主{hc}(沉积)")
             elif hl == "volcanic":
@@ -204,7 +217,7 @@ def calibrate_fossils(sheet_key: str, out_dir=None) -> dict:
         else:
             verdict = "verified" if len(checks) >= 3 else "consistent"
             conf = 0.9 if len(checks) >= 3 else 0.75
-        rows.append(dict(idx=int(idx), category=cat, sub_no=sn,
+        rows.append(dict(idx=int(idx), category=cat, kind=kind, sub_no=sn,
                          sem_type=sem or "未知", host_code=hc,
                          host_class=hl, host_dist_m=hdist,
                          probe_method=method, angle=float(r["angle"]),
@@ -213,10 +226,10 @@ def calibrate_fossils(sheet_key: str, out_dir=None) -> dict:
 
     # E 聚集性注记（非违规）：化石类内最近距 >iso_m
     fpts = [(r["idx"], pts_cache[r["idx"]]) for r in rows
-            if r["category"] == model.SPECIMEN_KINDS["fossil"] and r["idx"] in pts_cache]
+            if r["kind"] == "fossil" and r["idx"] in pts_cache]
     LON_M = 111320.0 * math.cos(math.radians(prof.center_lat_hint))
     for r in rows:
-        if r["category"] != model.SPECIMEN_KINDS["fossil"] or r["idx"] not in pts_cache:
+        if r["kind"] != "fossil" or r["idx"] not in pts_cache:
             continue
         x, y = pts_cache[r["idx"]]
         dmin = min((math.hypot((x - ox) * LON_M, (y - oy) * 111320.0)
@@ -284,8 +297,8 @@ def calibrate_fossils(sheet_key: str, out_dir=None) -> dict:
             new_conf = pd.concat([keep, new_conf], ignore_index=True)
         new_conf.to_csv(reg_p, index=False, encoding="utf-8-sig")
     print(f"化石标定[{sh.key}]: {len(out)} 点（化石 "
-          f"{(out['category'] == '化石').sum()} + 泥火山 "
-          f"{(out['category'] == '泥火山').sum()}）"
+          f"{(out['kind'] == 'fossil').sum()} + 泥火山 "
+          f"{(out['kind'] == 'mudvolcano').sum()}）"
           f"→ {out_p.name}；冲突 {len(conflicts)} 条")
     print("  verdict:", out["verdict"].value_counts().to_dict())
     print("  类型分布:", out["sem_type"].value_counts().to_dict())

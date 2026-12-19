@@ -53,7 +53,8 @@ def render_map_with_overlays(m, out, color_mapping_path, fault_styles_path,
     叠加层绘制原语 100% 复用；字体/aspect/context/bare 逐位对齐）。"""
     from matplotlib.backends.backend_pdf import PdfPages
     from geosciml4china.render.pdf_writer import (
-        draw_map_layers, load_color_mapping, load_fault_styles)
+        _render_evidence_summary, draw_map_layers, load_color_mapping,
+        load_fault_styles)
     from .certified import _configure_matplotlib
 
     plt = _configure_matplotlib()
@@ -87,21 +88,17 @@ def render_map_with_overlays(m, out, color_mapping_path, fault_styles_path,
     fig.savefig(out.with_suffix(".png"), dpi=m.dpi)
     plt.close(fig)
     evidence_payload = dict(render_evidence)
-    evidence_payload["summary"] = {
-        "unresolved_contacts": len(render_evidence.get("unresolved_contacts") or []),
-        "folds": len(render_evidence.get("folds") or []),
-        "unconformities": len(render_evidence.get("unconformities") or []),
-        "unconformity_direction_unresolved": sum(
-            r.get("render_status") == "unresolved_direction"
-            for r in (render_evidence.get("unconformities") or [])),
-        "fault_decorations_suppressed": sum(
-            r.get("render_status") == "suppressed_unresolved_side"
-            for r in (render_evidence.get("fault_decorations") or [])),
-    }
+    evidence_payload["summary"] = _render_evidence_summary(render_evidence)
     out.with_suffix(".render-evidence.json").write_text(
         json.dumps(evidence_payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    if evidence_payload["summary"]["attitude_dip_invalid"]:
+        print(f"!! 产状倾角非法/超域 {evidence_payload['summary']['attitude_dip_invalid']} 点："
+              "保留产状符号、不绘制倾角数字，详见 .render-evidence.json")
+    if evidence_payload["summary"]["missing_semantic_styles"]:
+        print(f"!! 已决语义缺样式 {evidence_payload['summary']['missing_semantic_styles']} 条："
+              "未猜测线形、未绘制，详见 .render-evidence.json")
     return out
 
 
@@ -325,7 +322,12 @@ def main() -> int:
     for view, rep in report["layers"].items():
         print(f"  适配 {view}: loaded={rep['loaded']} adapted={rep['count']}"
               + (f" unmapped={rep['unmapped']}" if rep.get("unmapped") else "")
-              + (f" bad_geom={rep['bad_geom']}" if rep.get("bad_geom") else ""))
+              + (f" bad_geom={rep['bad_geom']}" if rep.get("bad_geom") else "")
+              + (f" bad_dip={rep['bad_dip']}" if rep.get("bad_dip") else "")
+              + (f" missing_dip={rep['missing_dip']}" if rep.get("missing_dip") else ""))
+        for item in (rep.get("bad_dip_details") or [])[:5]:
+            print(f"    !! 非法产状倾角 {item['obs_id']}: {item['observedValue']!r}"
+                  f"（{item['reason']}；保留符号不注记数字）")
     out = args.output or prof["out"]
 
     overlay_fns = []

@@ -13,6 +13,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 from typing import List, Optional, Tuple
+from urllib.parse import unquote
 
 from lxml import etree
 import numpy as np
@@ -366,10 +367,235 @@ def review_product_issues(codebook: dict | None) -> list[str]:
     return issues
 
 
+_NIL_TERM_TOKENS = {"", "unknown", "pending", "nil", "none", "nan"}
+
+
+def _norm_controlled_uri(value) -> Optional[str]:
+    """受控词 URI 规范化：OGC nil/空值归 None（合法未决），两侧统一解码
+    百分编码——GML quote_uri 与未编码 Lite 标识可恒等 join。
+
+    绝不调用 vocab.cgi_term/foliation_uri 反查词表：未收录但合法的受控词
+    按 URI 原样精确比对，不因词表未识别而 KeyError。
+    """
+    text = str(value or "").strip()
+    if not text or text.lower() in _NIL_TERM_TOKENS:
+        return None
+    if text == config.NIL_URI or text.startswith("http://www.opengis.net/def/nil/"):
+        return None
+    return unquote(text)
+
+
+def _norm_controlled_term(value) -> Optional[str]:
+    """受控词或 URI 归一为解码后的末段词项（FoldView.profile 无 *_uri 槽）。"""
+    text = str(value or "").strip()
+    if not text or text.lower() in _NIL_TERM_TOKENS:
+        return None
+    if text == config.NIL_URI or text.startswith("http://www.opengis.net/def/nil/"):
+        return None
+    leaf = unquote(text).rstrip("/").rsplit("/", 1)[-1]
+    return None if leaf.lower() in _NIL_TERM_TOKENS else leaf
+
+
+# F03 受控词槽逐要素核验规格：只声明既有 GML 槽与 Lite 视图的对应关系，
+# 不从中文语义标签反推 CGI 词、不改判任何产品（码本回退/未决均合法）。
+CONTROLLED_SLOT_SPECS = {
+    "Contact": {
+        "gml_tag": f"{GSMLB}Contact",
+        "gml_slot": f"{GSMLB}contactType",
+        "slot_name": "contactType",
+        "lite_view": "contact_view.geojson",
+        "lite_uri_key": "contactType_uri",
+        "lite_term_key": None,
+    },
+    "ShearDisplacementStructure": {
+        "gml_tag": f"{GSMLB}ShearDisplacementStructure",
+        "gml_slot": f"{GSMLB}faultType",
+        "slot_name": "faultType",
+        "lite_view": "shear_displacement_structure_view.geojson",
+        "lite_uri_key": "faultType_uri",
+        "lite_term_key": None,
+    },
+    "Foliation": {
+        "gml_tag": f"{GSMLB}Foliation",
+        "gml_slot": f"{GSMLB}foliationType",
+        "slot_name": "foliationType",
+        "lite_view": "site_observation_view.geojson",
+        "lite_uri_key": "propertyType_uri",
+        "lite_term_key": None,
+        # 线状枢纽与面理共用 SiteObservationView；GML 侧为 gsmle:Lineation
+        # （lineationType 恒 unknown），不混入 Foliation 核验。
+        "lite_filter": lambda props: props.get("structure_kind") != "lineation",
+    },
+    "Fold": {
+        "gml_tag": f"{GSMLB}Fold",
+        "gml_slot": f"{GSMLB}profileType",
+        "slot_name": "profileType",
+        "lite_view": "fold_view.geojson",
+        "lite_uri_key": None,
+        "lite_term_key": "profile",
+    },
+}
+
+_CONTROLLED_ISSUE_KINDS = (
+    "missing_view",
+    "missing_identifier",
+    "duplicate_id",
+    "missing_gml_slot",
+    "missing_lite_feature",
+    "missing_lite_slot",
+    "missing_gml_feature",
+    "mismatch",
+)
+
+
+def controlled_slot_issues(doc, lite_dir: str | Path, *,
+                           domains: Optional[Tuple[str, ...]] = None) -> dict[str, dict]:
+    """按稳定要素标识逐要素核验 GML 受控词槽与 Lite 产品槽一致。
+
+    以规范化 gml:identifier ↔ Lite identifier.value（回退 feature.id）join，
+    绝不按成员行序或标签 Counter 比对（两要素互换词项亦逐段报错）。
+    双侧 nil/unknown/pending 均合法；缺视图、缺标识、缺槽、缺对应要素与
+    词项错配分桶显式报告，样本携带稳定 gml:id 与 identifier URI。
+    """
+    lite_dir = Path(lite_dir)
+    selected = tuple(domains) if domains is not None else tuple(CONTROLLED_SLOT_SPECS)
+    report: dict[str, dict] = {}
+    for domain in selected:
+        spec = CONTROLLED_SLOT_SPECS[domain]
+        entry = {
+            "slot": spec["slot_name"],
+            "lite_view": spec["lite_view"],
+            "checked": 0,
+            **{kind: [] for kind in _CONTROLLED_ISSUE_KINDS},
+        }
+        report[domain] = entry
+
+        gml_elements = doc.findall(f".//{spec['gml_tag']}")
+        gml_by_uri: dict[str, tuple[str, etree._Element]] = {}
+        for el in gml_elements:
+            gml_id = el.get(f"{GML}id", "") or "<missing gml:id>"
+            ident_el = el.find(f"{GML}identifier")
+            uri = _norm_controlled_uri(ident_el.text if ident_el is not None else "")
+            if not uri:
+                entry["missing_identifier"].append(gml_id)
+                continue
+            if uri in gml_by_uri:
+                entry["duplicate_id"].append(gml_id)
+                continue
+            gml_by_uri[uri] = (gml_id, el)
+
+        view_path = lite_dir / spec["lite_view"]
+        lite_by_uri: dict[str, dict] = {}
+        if gml_by_uri or entry["missing_identifier"] or view_path.is_file():
+            if not view_path.is_file():
+                entry["missing_view"].append(spec["lite_view"])
+            else:
+                try:
+                    lite_features = json.loads(
+                        view_path.read_text(encoding="utf-8")).get("features") or []
+                except (OSError, ValueError) as exc:
+                    entry["missing_view"].append(f"{spec['lite_view']} ({exc})")
+                    lite_features = []
+                for ft in lite_features:
+                    props = ft.get("properties") or {}
+                    lite_filter = spec.get("lite_filter")
+                    if lite_filter is not None and not lite_filter(props):
+                        continue
+                    ident = str((props.get("identifier") or {}).get("value")
+                                or ft.get("id") or "")
+                    uri = _norm_controlled_uri(ident)
+                    if not uri:
+                        continue
+                    if uri in lite_by_uri:
+                        entry["duplicate_id"].append(uri)
+                        continue
+                    lite_by_uri[uri] = props
+
+        for uri, (gml_id, el) in gml_by_uri.items():
+            slot_el = el.find(spec["gml_slot"])
+            if slot_el is None or not str(slot_el.get(f"{XLINK}href") or "").strip():
+                entry["missing_gml_slot"].append(
+                    {"id": gml_id, "identifier": uri, "slot": spec["slot_name"]})
+                continue
+            if uri not in lite_by_uri:
+                entry["missing_lite_feature"].append(
+                    {"id": gml_id, "identifier": uri, "slot": spec["slot_name"]})
+                continue
+            props = lite_by_uri[uri]
+            gml_uri = _norm_controlled_uri(slot_el.get(f"{XLINK}href"))
+            if spec["lite_uri_key"]:
+                key = spec["lite_uri_key"]
+                if key not in props or not str(props.get(key) or "").strip():
+                    entry["missing_lite_slot"].append(
+                        {"id": gml_id, "identifier": uri, "slot": spec["slot_name"]})
+                    continue
+                lite_uri = _norm_controlled_uri(props.get(key))
+                entry["checked"] += 1
+                if gml_uri != lite_uri:
+                    entry["mismatch"].append({
+                        "id": gml_id, "identifier": uri, "slot": spec["slot_name"],
+                        "gml": gml_uri or config.NIL_URI,
+                        "lite": lite_uri or config.NIL_URI,
+                    })
+            else:
+                key = spec["lite_term_key"]
+                if key not in props:
+                    entry["missing_lite_slot"].append(
+                        {"id": gml_id, "identifier": uri, "slot": spec["slot_name"]})
+                    continue
+                gml_term = _norm_controlled_term(gml_uri)
+                lite_term = _norm_controlled_term(props.get(key))
+                entry["checked"] += 1
+                if gml_term != lite_term:
+                    entry["mismatch"].append({
+                        "id": gml_id, "identifier": uri, "slot": spec["slot_name"],
+                        "gml": gml_term or config.NIL_URI,
+                        "lite": lite_term or config.NIL_URI,
+                    })
+        for uri in lite_by_uri:
+            if uri not in gml_by_uri:
+                entry["missing_gml_feature"].append({
+                    "id": uri.rsplit("/", 1)[-1], "identifier": uri,
+                    "slot": spec["slot_name"]})
+    return report
+
+
+def controlled_issue_count(report: dict) -> int:
+    """受控槽核验报告中的缺失/重复/错配总数。"""
+    return sum(
+        len(entry.get(kind) or [])
+        for entry in (report or {}).values()
+        for kind in _CONTROLLED_ISSUE_KINDS
+    )
+
+
+def format_controlled_issues(report: dict, limit: int = 3) -> list[str]:
+    """将受控槽核验问题格式化为带稳定 gml:id 的断言样例。"""
+    samples: list[str] = []
+    for domain, entry in (report or {}).items():
+        slot = entry.get("slot", "")
+        for view in entry.get("missing_view") or []:
+            samples.append(f"{domain}: Lite视图缺失 {view}")
+        for gid in entry.get("missing_identifier") or []:
+            samples.append(f"{domain}:{gid}: 缺 gml:identifier")
+        for dup in entry.get("duplicate_id") or []:
+            samples.append(f"{domain}:{dup}: 重复标识")
+        for kind, label in (("missing_gml_slot", "缺GML槽"),
+                            ("missing_lite_feature", "缺Lite要素"),
+                            ("missing_lite_slot", "缺Lite受控槽"),
+                            ("missing_gml_feature", "缺GML要素")):
+            for item in entry.get(kind) or []:
+                samples.append(f"{item['id']}: {label} {slot}")
+        for item in entry.get("mismatch") or []:
+            samples.append(
+                f"{item['id']}: {slot} GML={item['gml']} != Lite={item['lite']}")
+    return samples[:limit] if limit else samples
+
+
 def contact_semantic_issues(doc, lite_dir: str | Path) -> dict[str, list]:
     """Return GML/Lite product-semantic contradictions, never broad-label guesses."""
     path = Path(lite_dir) / "contact_view.geojson"
-    features = json.loads(path.read_text(encoding="utf-8")).get("features") or []
+    features = json.loads(path.read_text(encoding="utf-8")).get("features") or [] if path.is_file() else []
     gml_desc = {}
     for contact in doc.findall(f".//{GSMLB}Contact"):
         key = contact.get(f"{GML}id", "")
@@ -401,6 +627,33 @@ def contact_semantic_issues(doc, lite_dir: str | Path) -> dict[str, list]:
         desc = gml_desc.get(f"c.{key}")
         if desc is None or not desc.startswith(name + "（"):
             issues["gml_lite"].append(key)
+    # F03：GML contactType 必须与同标识 Lite contactType_uri 逐要素一致——
+    # 原实现只读 description，篡改受控词而保留描述可逃逸。问题并入既有
+    # gml_lite 账（保持返回键集合不变），nil/码本回退由规范化比对自然放行。
+    controlled = controlled_slot_issues(doc, lite_dir, domains=("Contact",))["Contact"]
+    extra: list[tuple[str, str]] = []
+    for view in controlled["missing_view"]:
+        extra.append(("", f"Contact: Lite视图缺失 {view}"))
+    for item in controlled["mismatch"]:
+        extra.append((item["id"],
+                      f"{item['id']}: contactType GML={item['gml']} != Lite={item['lite']}"))
+    for kind, label in (("missing_gml_slot", "缺GML contactType槽"),
+                        ("missing_lite_feature", "缺Lite Contact要素"),
+                        ("missing_lite_slot", "缺Lite contactType_uri")):
+        if kind == "missing_lite_feature" and controlled["missing_view"]:
+            continue
+        for item in controlled[kind]:
+            extra.append((item["id"], f"{item['id']}: {label}"))
+    for gid in controlled["missing_identifier"] + controlled["duplicate_id"]:
+        extra.append((gid, f"{gid}: Contact标识缺失或重复"))
+    seen = set(issues["gml_lite"])
+    for gid, msg in extra:
+        short = gid[2:] if gid.startswith("c.") else gid
+        if (gid and gid in seen) or (short and short in seen):
+            continue
+        issues["gml_lite"].append(msg)
+        if gid:
+            seen.add(gid)
     return issues
 
 
@@ -533,13 +786,22 @@ def main() -> int:
                     help="实测值回填 EXPECT 画像块（报告+控制台+画像文件）")
     ap.add_argument("--accept-portrait", action="store_true",
                     help="首次画像接受：无画像文件时落盘并 exit 0（消除 re-run）")
+    ap.add_argument("--allow-legacy-missing-decision-store", action="store_true",
+                    help="显式允许无DecisionStore的旧项目兼容核验")
     args = ap.parse_args()
 
     config.init_sheet(args.sheet)
-    # Validate any present DecisionStore/codebook snapshot before partial checks.
-    # Legacy no-store projects remain on their declared compatibility path.
-    from .decisions import load_store as _validate_decision_snapshot
-    _decision_snapshot = _validate_decision_snapshot(config.SHEET_ROOT, args.sheet)
+    # Validate the same explicit DecisionStore/codebook gate as pipeline/build.
+    from .decisions import require_store as _require_decision_snapshot
+    try:
+        _decision_snapshot = _require_decision_snapshot(
+            config.SHEET_ROOT, args.sheet,
+            allow_legacy_missing=args.allow_legacy_missing_decision_store)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"!! DecisionStore/codebook 快照门中止：{exc}")
+        return 2
+    if _decision_snapshot is None:
+        print("!! 显式旧项目兼容：DecisionStore整库缺席；仅在显式开关下继续")
     EXP = dict(EXPECT.get(args.sheet, {}))  # 新幅无包级画像→空基线，
     # 首跑 --accept-portrait 落盘画像文件自证（2026-10-09 新疆115 泛化）    # 图幅画像文件优先（2026-10-05 消除 re-run：首跑 --accept-portrait 落盘，
     # 二跑起按画像严格核验——画像回填从手工两步变首跑自证）。
@@ -723,10 +985,14 @@ def main() -> int:
             n_nil_ft += 1
         elif ft is None or not href.startswith(config.CGI_CLASSIFIER + "/faulttype/"):
             sds_bad.append("faultType not CGI/nil")
+    # F03：前缀合法不等于逐段正确——按稳定标识核对 GML faultType == Lite faultType_uri
+    _sds_controlled = controlled_slot_issues(doc, lite_dir, domains=("ShearDisplacementStructure",))
+    _sds_ctrl_bad = controlled_issue_count(_sds_controlled)
+    sds_bad.extend(format_controlled_issues(_sds_controlled, limit=3))
     check("A08", len(sds_el) == EXP["sds"] and not sds_bad
           and n_nil_ft == EXP["sds_nil_faulttype"],
           f"SDS: {len(sds_el)}/{EXP['sds']}; nil faultType: {n_nil_ft}/{EXP['sds_nil_faulttype']}"
-          f"（pending 码）; issues: {sds_bad[:3]}")
+          f"（pending 码）; 受控槽不一致/缺失: {_sds_ctrl_bad}; issues: {sds_bad[:3]}")
 
     # --- A09: plane-bearing stStructureDescription count and ranges ------------
     # 2026-09-26 v2：该槽 0..* 混装 ShearDisplacementStructureDescription（93 产状块）
@@ -755,9 +1021,14 @@ def main() -> int:
     prof_bad = [h for h in prof_hrefs
                 if h != config.NIL_URI
                 and not (h or "").startswith("http://inspire.ec.europa.eu/codelist/FoldProfileTypeValue/")]
+    # F03：逐褶皱核对 GML profileType 与 Lite fold_view.profile 词项一致
+    _fold_controlled = controlled_slot_issues(doc, lite_dir, domains=("Fold",))
+    _fold_ctrl_bad = controlled_issue_count(_fold_controlled)
     check("A11", len(fold_el) == EXP["folds"] and not prof_bad
-          and n_nil_prof == EXP["fold_nil"],
-          f"folds: {len(fold_el)}/{EXP['folds']}; nil profileType: {n_nil_prof}/{EXP['fold_nil']}; bad URIs: {prof_bad}")
+          and n_nil_prof == EXP["fold_nil"] and _fold_ctrl_bad == 0,
+          f"folds: {len(fold_el)}/{EXP['folds']}; nil profileType: {n_nil_prof}/{EXP['fold_nil']}; "
+          f"bad URIs: {prof_bad}; 受控槽不一致/缺失: {_fold_ctrl_bad} "
+          f"{format_controlled_issues(_fold_controlled, limit=3)}")
 
     # --- A12: axis order round-trip -------------------------------------------
     # Read one polygon MF posList and compare flipped coords against L1 source
@@ -928,6 +1199,13 @@ def main() -> int:
         if not (config.PENDING_OUT.exists()
                 and config.PENDING_OUT.stat().st_size > 0):
             warn.append("pending_review.md 缺失或为空")
+    # A20同时核对当前冻结队列的内容哈希；固定JSON尾块不再使非空检查恒真。
+    from . import pending as _pending_mod
+    _pend_text = (config.PENDING_OUT.read_text(encoding="utf-8")
+                  if config.PENDING_OUT.exists() else "")
+    _queue = _pending_mod.decision_queue_document(config.SHEET_ROOT, args.sheet)
+    if f"decision-queue-sha256:{_queue['sha256']}" not in _pend_text:
+        warn.append("pending_review.md 与当前DecisionRecord/继承冲突队列不一致")
     results.append(("A20", "WARN" if warn else "PASS", f"spot checks: {'; '.join(warn) if warn else 'ok'}"))
 
     # --- A21: 共享 b 配对（库尔干 3 例已消解；英吉沙 1:1 原生合规） -------------
@@ -1147,21 +1425,24 @@ def main() -> int:
           f"标本视图: {sp_n}/{EXP['lite_counts']['fossil_specimen_view']}; "
           f"结构违规: {len(sp_bad)}{sp_bad[:3]}; 违反标记: {sp_viol}/{exp_viol}")
 
-    # --- A28: GML/Lite 产品语义一致（结构性接触类型 + 展示标签） --------------
+    # --- A28: GML/Lite 产品语义一致（结构性接触类型 + 展示标签 + 受控词槽） -----
     semantic_issues = contact_semantic_issues(doc, lite_dir)
+    _fol_controlled = controlled_slot_issues(doc, lite_dir, domains=("Foliation",))
+    _fol_ctrl_bad = controlled_issue_count(_fol_controlled)
     resolved_suggestions = resolved_suggestion_issues(_decision_snapshot)
     _cb_doc = json.loads(_cb_p.read_text(encoding="utf-8")) if _cb_p.is_file() else None
     review_products = review_product_issues(_cb_doc)
     n_semantic_bad = sum(len(v) for v in semantic_issues.values()) \
-        + len(resolved_suggestions) + len(review_products)
+        + len(resolved_suggestions) + len(review_products) + _fol_ctrl_bad
     check("A28", n_semantic_bad == 0,
           "GML/Lite 产品语义一致: "
           f"name/symbolizer={len(semantic_issues['name_symbolizer'])}; "
           f"结构性 contactType={len(semantic_issues['structural_type'])}; "
-          f"GML/Lite 标签={len(semantic_issues['gml_lite'])}; "
+          f"GML/Lite 标签与contactType={len(semantic_issues['gml_lite'])}; "
+          f"foliationType不一致/缺失={_fol_ctrl_bad}; "
           f"resolved建议型产品={len(resolved_suggestions)}; "
           f"review具体产品={len(review_products)}; "
-          f"样例={semantic_issues['structural_type'][:3] or semantic_issues['gml_lite'][:3] or resolved_suggestions[:3] or review_products[:3]}")
+          f"样例={semantic_issues['structural_type'][:3] or semantic_issues['gml_lite'][:3] or format_controlled_issues(_fol_controlled, limit=3) or resolved_suggestions[:3] or review_products[:3]}")
 
     # --- A29: 辅助点图形身份与双短线—断层夹角 -------------------------------
     # 角度越界、SLIB在场却未执行身份评价=装配FAIL；近平行与字形—注册冲突

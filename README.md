@@ -1,12 +1,16 @@
-# 图义 GeoSema
+# geosciml4china
 
-**GeoSema / geosciml4china — 地质图视觉语义与可审计转换平台**
+**面向 MapGIS 图件的可审计地质语义解析、转换与语义可视化组件**
 
-GeoSema is the project identity; `geosciml4china` remains the Python package name.
-GeoSema Atlas is the accompanying DZ/T 0179 visual-semantic atlas for native
-line styles, subgraphs, colors and fill patterns. The package remains responsible
-for auditable MapGIS-to-GeoSciML conversion; atlas candidates and draft visual
-assets do not create a parallel semantic channel.
+GeoSema is an independent project that provides visual-semantic support for
+MapGIS-like geological data whose interpretation depends on expert visual reading.
+`geosciml4china` builds on mapgis2shp and GeoSema for geological semantic parsing,
+data conversion and semantic-rendering visualization. mapgis2shp provides native
+vector parsing and native SLIB visualization. GeoSema currently contributes
+reviewed knowledge, standard learning and evidence assets through curated,
+versioned package data; its public Atlas is not a production runtime dependency.
+GeoSciML conversion remains controlled by the frozen codebook, without creating
+a parallel semantic channel.
 
 ## Project overview
 
@@ -41,6 +45,20 @@ Authorized MapGIS working copy + SLIB
   → semantic rendering and verification
 ```
 
+### GRG and GeoSema boundaries
+
+The Geospatial Regex Grammar (GRG) is an evidence interface, not the conversion
+hinge. It evaluates declarative descriptor constraints and returns candidates,
+constraint results, grammar hashes and native references. Its current production
+attachment is the attitude-only `graphic_grg` evidence envelope. The descriptor
+comes from the established attitude classifier, so the result is not independent
+geometric corroboration and does not enter DecisionRecord semantics, codebook,
+GML or Lite.
+
+**The codebook remains the sole geological conversion bridge.** Native visual
+candidates, Atlas assets and draft/pending knowledge must pass their declared
+review and promotion gates before they can influence a production rule.
+
 Operational verification, pixel comparison, hash equality and dual-root replay
 are engineering evidence. They are not independent proof of geological truth,
 universal generalization or inter-rater reliability.
@@ -69,6 +87,30 @@ universal generalization or inter-rater reliability.
 - Optional isolated MapGIS working-copy editing through PySide6 and MapLibre.
 - Evaluation interfaces that keep operational accounting separate from
   independently labelled evaluation.
+
+## Recent integrity hardening
+
+The current source lane includes focused fixes for the full conversion chain:
+
+- Strike-slip `movementSense` uses the same unique-evidence aggregation as
+  calibration. Mixed or unknown directions and explicit feature negation fail
+  closed; a valid independent slip component is not erased merely because the
+  fault is reverse or oblique.
+- Attitude rendering preserves interval, fractional and legal zero dips, and
+  distinguishes them from missing or invalid measurements.
+- GML controlled terms are checked against Lite by stable feature identifier;
+  mirror C6 compares semantics per feature rather than only aggregate counts.
+- Styling uses a two-phase sequence: current-WP bootstrap for the build's unit
+  source, then final polygon/fault styles from the current Lite products.
+- GRG envelopes expose native registry guard rejection explicitly.
+- Direct build/verify entry points require the DecisionStore unless legacy
+  absence is explicitly enabled. Conditional-inheritance caches are bound to
+  side-evidence content, and the pending report contains the frozen review and
+  inheritance-conflict queues.
+
+These changes are accompanied by positive/negative regression cases, a public
+synthetic replay and a fresh real-sheet dual-root replay. They do not constitute
+an independent geological accuracy benchmark.
 
 ## GeoSema Atlas resources
 
@@ -171,6 +213,28 @@ A relative root is resolved from the directory containing the TOML file. A
 present but malformed or unreadable TOML file is an error. Python 3.10 uses the
 declared `tomli` dependency; later versions use `tomllib`.
 
+For a new sheet without a packaged `SheetProfile`, use the same-process
+onboarding API so the native probe, runtime profile and verification portrait
+remain registered when the pipeline starts:
+
+```python
+from geosciml4china import onboard
+from geosciml4china.pipeline import run_pipeline
+
+onboard(
+    "/path/to/new/isolated/working/copy",
+    "mysheet",
+    title="Your authorized map sheet",
+    code="YOUR-SHEET-CODE",
+)
+run_pipeline("mysheet")
+```
+
+`g4c probe --register` registers only its current process. It does not persist
+`PROFILES`, sheet registration or `verify.EXPECT` for a later CLI process; use
+`onboard()` as above, or provide an explicit persistent project configuration.
+A TOML sheet entry alone does not create a geological profile.
+
 ### Native input contract
 
 | File | Theme | Presence |
@@ -219,10 +283,15 @@ native-to-L0 step is deliberate.
 
 ### Convert
 
-Consumes the frozen codebook without refitting it, generates styles, builds
-GeoSciML/Lite, runs structural and business verification, and issues an epoch.
-A present DecisionStore without its linked codebook fails closed. Public
-conversion also stops by default when the entire store is absent.
+Consumes the frozen codebook without refitting it. Conversion first creates a
+current-WP style bootstrap required by the build's unit source, builds
+GeoSciML/Lite, then regenerates final polygon and fault styles from the current
+Lite products before verification and epoch sealing. It never uses the previous
+run's Lite as the final styling source.
+
+A present DecisionStore without its linked codebook fails closed. Conversion
+also stops by default when the entire store is absent. Direct `g4c build` and
+`g4c verify` entry points apply the same gate.
 
 A deliberately legacy project can opt into whole-store absence with
 `--allow-legacy-missing-decision-store`. This does not permit malformed,
@@ -321,9 +390,15 @@ and unresolved records are not reliable terminal predictions.
 python -m pytest -q
 ```
 
-The current source lane reports **827 passed, 1 skipped, 0 failed**. The skip is
+The current source lane reports **949 passed, 1 skipped, 0 failed**. The skip is
 `tests/test_td_project_audit.py:20`, caused by its non-materialized private
 integration fixture.
+
+A fresh J44C004003 dual-root replay after the integrity repairs reports
+`PASS 31 / WARN 1 / FAIL 0` in both roots, with rendering enabled. DecisionRecords,
+codebook products, GML, all nine Lite views and rendered PNGs are byte-identical
+to the pre-repair reference run; this demonstrates non-target stability, not
+independent geological correctness.
 
 The public required lane excludes that private integration module:
 
@@ -342,6 +417,7 @@ src/geosciml4china/
   pipeline.py              prepare / convert / render orchestration
   preflight.py             native-input and sheet-identity gates
   calibrate/               native evidence, codebook and decisions
+  grg/                     declarative candidate grammar and evidence models
   semantics/               L0/L1, orientation and evaluation
   convert/                 GeoSciML, Lite, verification and epochs
   render/                  semantic styling, rendering and mirror checks
@@ -365,7 +441,9 @@ Original source code: [Apache License 2.0](LICENSE).
 
 Bundled scientific resources and third-party assets retain their original
 terms. See [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
-before redistribution. Software verification does not grant rights over
+before redistribution. Rows marked `review-required` remain public-distribution
+blockers under the project's own release gate until their exact upstream terms
+are checked and recorded. Software verification does not grant rights over
 upstream schemas, vocabularies, standards-derived tables or regional data.
 
 Release procedures: [docs/release.md](docs/release.md).

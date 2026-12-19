@@ -117,6 +117,18 @@ def _base(gdf: gpd.GeoDataFrame, theme: str) -> gpd.GeoDataFrame:
     return gdf
 
 
+def specimen_subset(wt_all, theme: str, profile, calibration) -> gpd.GeoDataFrame:
+    """Join calibrated specimen IDs/kind to L0, with declared legacy fallback."""
+    if calibration is not None and len(calibration) and "kind" in calibration.columns:
+        ids = calibration.loc[calibration["kind"] == theme, "idx"].astype(int)
+        return wt_all[wt_all["_src_id"].astype(int).isin(set(ids))].copy()
+    default = "化石" if theme == "fossil" else "泥火山"
+    configured = (profile.get(f"{theme}_categories") if isinstance(profile, dict)
+                  else getattr(profile, f"{theme}_categories", None))
+    categories = list(configured or [default])
+    return wt_all[wt_all["CHFCEC"].isin(categories)].copy()
+
+
 # 语义标签归一（2026-10-03 同码继承原则）：已裁定标签的变体形式
 # （「角度不整合界线」→「角度不整合」）归一为码义规范标签；「（先验
 # 建议→xx）」待裁定标签保持原样（裁定前不改写）
@@ -510,6 +522,7 @@ def materialize_sheet(sheet_dir: str | Path) -> dict:
         # 化石标定内化（2026-09-26 _audit_fossils.py）：sem_type/verdict/
         # confidence/host_code 逐点入属性（_src_id=WT 行号锚）
         _fcm = {}
+        _fc = None
         _fcp = _find(sheet_dir, f"_fossil_calibration_{prof['sheet']}.csv")
         if _fcp:
             try:
@@ -520,8 +533,8 @@ def materialize_sheet(sheet_dir: str | Path) -> dict:
             _fcm = {int(r.idx): r for r in _fc.itertuples()}
         # 标本类别词（pymapgis 不反向依赖 geosciml4china——本地同值常量，
         # 跨包单源靠约定+审计；2026-10-02 泛化审计）
-        for theme, kw in (("fossil", "化石"), ("mudvolcano", "泥火山")):
-            g = wt_all[wt_all["CHFCEC"] == kw].copy()
+        for theme in ("fossil", "mudvolcano"):
+            g = specimen_subset(wt_all, theme, prof, _fc)
             if len(g):
                 g["status"] = "normal"
                 # 统一框架切换（2026-09-27）：confidence 取 confidence_u

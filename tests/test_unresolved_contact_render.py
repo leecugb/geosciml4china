@@ -56,5 +56,9 @@ def test_missing_style_for_decided_contact_is_not_mislabelled_as_unresolved():
         )
         assert len(ax.lines) == 0
         assert "unresolved_contacts" not in evidence
+        record = evidence["missing_semantic_styles"][0]
+        assert record["render_mode"] == "missing_style_not_drawn"
+        assert record["semantic"] == "角度不整合"
+        assert record["contactType"] == "angular_unconformable_contact"
     finally:
         plt.close(fig)

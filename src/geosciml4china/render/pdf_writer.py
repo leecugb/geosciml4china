@@ -20,6 +20,7 @@ from matplotlib.colors import to_rgba
 import numpy as np
 
 from geosciml4china import temporal as _temporal
+from geosciml4china.render.adapters import classify_dip_value
 from geosciml4china.render.ir import Layer, Map, Rule
 from geosciml4china.render.symbol_engine import (
     draw_attitude,
@@ -901,6 +902,15 @@ def render_line_layer(
                             "width": 0.25,
                             "linestyle": "solid",
                         })
+                elif render_evidence is not None:
+                    # A decided semantic with no style is an explicit render gap,
+                    # not an unresolved contact and not a licence to guess styling.
+                    render_evidence.setdefault("missing_semantic_styles", []).append({
+                        "feature_id": str(row.get("contact_id") or idx),
+                        "semantic": str(type_val or ""),
+                        "contactType": str(row.get("contactType") or ""),
+                        "render_mode": "missing_style_not_drawn",
+                    })
                 continue
             coords = list(geom.coords)
             rgb = style.get("rgb", [100, 100, 100])
@@ -1912,6 +1922,94 @@ def render_fossil_layer(
                         solid_capstyle="round")
 
 
+def _is_blank_dip_value(value: Any) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, float):
+        return math.isnan(value)
+    return str(value).strip().lower() in ("", "nan", "none", "null", "<na>")
+
+
+def _resolve_attitude_dip(row) -> dict:
+    """Resolve one attitude row's dip into a fail-closed render contract.
+
+    Adapted Lite frames carry ``dip``/``dip_hi``/``dip_raw``/``dip_label``/
+    ``dip_kind``/``dip_status``; legacy L1/MapGIS frames carry raw ``GZBBAD``.
+    Legal 0°, decimals and true intervals render their exact normalized label;
+    missing/invalid values never become 0 and never drop the symbol geometry.
+    """
+    if any(c in row for c in ("dip_status", "dip_label", "dip", "dip_hi")):
+        raw_v = row.get("dip_raw")
+        raw_txt = "" if _is_blank_dip_value(raw_v) else str(raw_v)
+        status_v = row.get("dip_status")
+        status = "" if _is_blank_dip_value(status_v) else str(status_v)
+        if status and status != "valid":
+            return {
+                "status": "invalid_dip" if status == "invalid" else "missing_dip",
+                "label": "", "lower": None, "upper": None,
+                "raw": raw_txt, "kind": "",
+            }
+        measurement, _ = classify_dip_value(row.get("dip"))
+        if measurement is None and raw_txt:
+            measurement, _ = classify_dip_value(raw_txt)
+        if measurement is None:
+            _, raw_cls = classify_dip_value(raw_txt)
+            final = ("invalid" if (status == "invalid" or raw_cls == "invalid")
+                     else "missing")
+            return {"status": f"{final}_dip", "label": "", "lower": None,
+                    "upper": None, "raw": raw_txt, "kind": ""}
+        lower = float(measurement.lower)
+        upper = None
+        hi_v = row.get("dip_hi")
+        if not _is_blank_dip_value(hi_v):
+            hi_m, _ = classify_dip_value(hi_v)
+            if hi_m is None or hi_m.is_range or hi_m.lower < lower:
+                return {"status": "invalid_dip", "label": "", "lower": None,
+                        "upper": None, "raw": raw_txt or str(hi_v), "kind": ""}
+            if hi_m.lower != lower:
+                upper = float(hi_m.lower)
+        label = f"{lower:g}–{upper:g}" if upper is not None else f"{lower:g}"
+        kind = "range" if upper is not None else "single"
+        return {"status": "rendered", "label": label, "lower": lower,
+                "upper": upper, "raw": raw_txt or measurement.raw, "kind": kind}
+
+    raw_v = row.get("GZBBAD")
+    raw_txt = "" if _is_blank_dip_value(raw_v) else str(raw_v)
+    measurement, cls = classify_dip_value(raw_v)
+    if measurement is None:
+        return {"status": f"{cls}_dip", "label": "", "lower": None,
+                "upper": None, "raw": raw_txt, "kind": ""}
+    return {"status": "rendered", "label": measurement.normalized,
+            "lower": float(measurement.lower),
+            "upper": (float(measurement.upper)
+                      if measurement.upper is not None else None),
+            "raw": measurement.raw, "kind": measurement.kind}
+
+
+def _render_evidence_summary(render_evidence: dict) -> dict:
+    """Single-source summary block for *.render-evidence.json sidecars."""
+    attitudes = list(render_evidence.get("attitudes") or [])
+    return {
+        "unresolved_contacts": len(render_evidence.get("unresolved_contacts") or []),
+        "missing_semantic_styles": len(render_evidence.get("missing_semantic_styles") or []),
+        "folds": len(render_evidence.get("folds") or []),
+        "unconformities": len(render_evidence.get("unconformities") or []),
+        "unconformity_direction_unresolved": sum(
+            r.get("render_status") == "unresolved_direction"
+            for r in (render_evidence.get("unconformities") or [])),
+        "fault_decorations_suppressed": sum(
+            r.get("render_status") == "suppressed_unresolved_side"
+            for r in (render_evidence.get("fault_decorations") or [])),
+        "attitudes": len(attitudes),
+        "attitude_dip_rendered": sum(
+            r.get("status") == "rendered" for r in attitudes),
+        "attitude_dip_missing": sum(
+            r.get("status") == "missing_dip" for r in attitudes),
+        "attitude_dip_invalid": sum(
+            r.get("status") == "invalid_dip" for r in attitudes),
+    }
+
+
 def render_attitude_layer(
     ax: Any,
     gdf: Any,
@@ -1922,6 +2020,7 @@ def render_attitude_layer(
     dip_fontsize: float = 3.5,
     meters_per_px: float | None = None,
     type_colors: dict | None = None,
+    render_evidence: dict | None = None,
 ) -> None:
     """分类别渲染产状符号（LDZOFBA016.WT，2026-09-07）。
 
@@ -1948,10 +2047,12 @@ def render_attitude_layer(
     tick_m = tick_len_px * meters_per_px
     hs = strike_m / 2.0
 
-    for _, row in gdf.iterrows():
+    for idx, row in gdf.iterrows():
         geom = row.geometry
         if geom is None or geom.is_empty:
             continue
+        dip_info = _resolve_attitude_dip(row)
+        fid = str(row.get("obs_id") or row.get("FEATUREID") or idx)
         try:
             # 2026-10-03 语义契约字段（strike_az/dip_az/dip）优先，
             # 旧名 GZBBAB/GZBBAC/GZBBAD 回退（遗留 MapGIS 层）
@@ -1963,9 +2064,35 @@ def render_attitude_layer(
             strike = (math.radians(float(strike_v))
                       if strike_v is not None and strike_v == strike_v
                       else dipdir - math.pi / 2.0)
-            dip = float(row.get("dip", row.get("GZBBAD")) or 0)
         except (ValueError, TypeError):
+            if render_evidence is not None:
+                render_evidence.setdefault("attitudes", []).append({
+                    "feature_id": fid,
+                    "status": "skipped_invalid_orientation",
+                    "dip_status": dip_info["status"],
+                    "dip_label": dip_info["label"],
+                    "dip_kind": dip_info["kind"],
+                    "dip_lower": dip_info["lower"],
+                    "dip_upper": dip_info["upper"],
+                    "dip_raw": dip_info["raw"],
+                    "symbol_drawn": False,
+                    "dip_text_drawn": False,
+                })
             continue
+        # 倾角文本与产状几何分账：缺测/非法只省略数字，绝不补 0 或丢符号
+        txt = dip_info["label"] if dip_info["status"] == "rendered" else ""
+        if render_evidence is not None:
+            render_evidence.setdefault("attitudes", []).append({
+                "feature_id": fid,
+                "status": dip_info["status"],
+                "dip_label": txt,
+                "dip_kind": dip_info["kind"],
+                "dip_lower": dip_info["lower"],
+                "dip_upper": dip_info["upper"],
+                "dip_raw": dip_info["raw"],
+                "symbol_drawn": True,
+                "dip_text_drawn": bool(txt),
+            })
         gtype = str(row.get("GZBBGA") or "")
         _st_eff = row.get("sem_type")
         if isinstance(_st_eff, str) and _st_eff and _st_eff != "None":
@@ -2002,9 +2129,9 @@ def render_attitude_layer(
                             radius * math.sin(t)) for t in angles]
             ax.plot([p[0] for p in arc], [p[1] for p in arc], color=c,
                     linewidth=0.5, zorder=zorder, solid_capstyle="round")
-            if dip > 0:
+            if txt:
                 label_pt = hinge_pt(0.0, tick_m + 2.0 * meters_per_px)
-                ax.text(label_pt[0], label_pt[1], str(int(dip)),
+                ax.text(label_pt[0], label_pt[1], txt,
                         fontsize=dip_fontsize, color=c, ha="center", va="center",
                         zorder=zorder + 1)
             continue
@@ -2131,8 +2258,8 @@ def render_attitude_layer(
 
         # 倾角数字：标注区域位于短轴（倾向刺）右侧，随符号旋转而旋转，
         # 字体不旋转；偏移 = 安全边距 + 文字盒半宽/半高在右法线上的投影（不压刺）
-        if dip > 0:
-            txt = str(int(dip))
+        # 合法 0°、小数与区间（如 35–40）按规范化原文标注；缺测/非法不注记
+        if txt:
             w_m = max(len(txt), 1) * 180.0    # 3.5pt 数字宽 ≈180m/字
             h_m = 310.0                       # 3.5pt 字高 ≈310m
             margin_m = 60.0
@@ -2997,6 +3124,7 @@ def draw_map_layers(
                     "面理产状": (220, 0, 0),   # 面理产状（sem_type 有效类型）：红
                     "片麻理产状": (150, 20, 160),  # 片麻理产状（S 形曲线符号）：紫
                 },
+                render_evidence=render_evidence,
             )
         elif (role == "fault") if role is not None else (
                 "fault" in name and "deep" not in name):
@@ -3120,21 +3248,17 @@ def render_map_to_pdf(
     fig.savefig(png_path, dpi=map_ir.dpi)
     plt.close(fig)
     evidence_payload = dict(render_evidence)
-    evidence_payload["summary"] = {
-        "unresolved_contacts": len(render_evidence.get("unresolved_contacts") or []),
-        "folds": len(render_evidence.get("folds") or []),
-        "unconformities": len(render_evidence.get("unconformities") or []),
-        "unconformity_direction_unresolved": sum(
-            r.get("render_status") == "unresolved_direction"
-            for r in (render_evidence.get("unconformities") or [])),
-        "fault_decorations_suppressed": sum(
-            r.get("render_status") == "suppressed_unresolved_side"
-            for r in (render_evidence.get("fault_decorations") or [])),
-    }
+    evidence_payload["summary"] = _render_evidence_summary(render_evidence)
     output.with_suffix(".render-evidence.json").write_text(
         json.dumps(evidence_payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    if evidence_payload["summary"]["attitude_dip_invalid"]:
+        print(f"!! 产状倾角非法/超域 {evidence_payload['summary']['attitude_dip_invalid']} 点："
+              "保留产状符号、不绘制倾角数字，详见 .render-evidence.json")
+    if evidence_payload["summary"]["missing_semantic_styles"]:
+        print(f"!! 已决语义缺样式 {evidence_payload['summary']['missing_semantic_styles']} 条："
+              "未猜测线形、未绘制，详见 .render-evidence.json")
     return output
 
 
