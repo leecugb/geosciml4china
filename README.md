@@ -70,6 +70,24 @@ universal generalization or inter-rater reliability.
 - Evaluation interfaces that keep operational accounting separate from
   independently labelled evaluation.
 
+## GeoSema Atlas resources
+
+Self-contained visual reference pages are available under `docs/atlas/`:
+
+- [Atlas resource index](docs/atlas/README.md).
+- [Lithology name–symbol mapping](docs/atlas/lithology-symbol-mapping/index.html):
+  74 mappings in five categories, six cross-category duplicate-symbol groups,
+  source-page PNG, JSON and CSV.
+- [User-ruled semantic SVG collection](docs/atlas/user-ruled-semantic-svg/index.html):
+  25 confirmed mappings and one separately retained pending candidate.
+
+These are visual evidence and review assets, not a parallel semantic conversion
+channel. Duplicate symbols, custom SVGs, draft mappings and pending candidates
+retain their evidence status and are not automatically promoted to the codebook.
+The source PDF, local paths and native survey data are not included. File hashes
+and validation summaries are recorded in `docs/atlas/resource_manifest.json` and
+each resource's `validation.json`.
+
 ## Install
 
 From the source directory containing `pyproject.toml`:

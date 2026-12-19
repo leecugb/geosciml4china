@@ -1,0 +1,27 @@
+﻿id,label_zh,semantic_en,atlas_native_ref,evidence_status,svg,atlas_method,atlas_ruling_ref,pdf_page,note,production_status
+D01,实测性质不明断层,Measured unspecified fault,LINESTY:1|0,user_ruling,confirmed/D01.svg,user_ruling_native_slib,user_message_2026-12-19,3,,not_promoted
+D02,推测性质不明断层,Inferred unspecified fault,LINESTY:2|0,user_ruling,confirmed/D02.svg,user_ruling_native_slib,user_message_2026-12-19,4,,not_promoted
+D03,实测正断层（箭头指示断层面倾向，下同）,Measured normal fault,LINESTY:81|0,user_ruling,confirmed/D03.svg,user_ruling_native_slib,user_message_2026-12-19,4,,not_promoted
+D04,推测正断层（箭头指示断面可能的倾向，下同）,Inferred normal fault,LINESTY:82|0,user_ruling,confirmed/D04.svg,user_ruling_native_slib,user_message_2026-12-19,4,,not_promoted
+D05,实测逆断层,Measured reverse fault,LINESTY:83|0,user_ruling,confirmed/D05.svg,user_ruling_native_slib,user_message_2026-12-19,4,,not_promoted
+D07,实测逆掩断层,Measured overthrust fault,LINESTY:106|0,user_ruling,confirmed/D07.svg,user_ruling_native_slib,user_message_2026-12-19,4,,not_promoted
+D08,推测逆掩断层,Inferred overthrust fault,LINESTY:107|0,user_ruling,confirmed/D08.svg,user_ruling_native_slib,user_message_2026-12-19,4,,not_promoted
+D09,实测冲断层,Measured thrust fault,LINESTY:113|0,atlas_native_representative,confirmed/D09.svg,native_slib_projection,overthrust_linestyle_113.json,4,GeoSema Atlas representative retained; current matcher top-1 is only an alternative geometric candidate.,not_promoted
+D10,实测平推断层（箭头指示相对位移方向，下同）,Measured strike-slip fault,LINESTY:85|0,atlas_native_representative,confirmed/D10.svg,native_slib_projection,,5,GeoSema Atlas representative retained; current matcher top-1 is only an alternative geometric candidate.,not_promoted
+D11,推测平推断层,Inferred strike-slip fault,LINESTY:86|0,direct_fit_candidate,confirmed/D11.svg,native_slib_projection,,5,,not_promoted
+D12,实测产状直立断层（箭头指向上升一盘）,Measured vertical fault,LINESTY:121|0,user_ruling,confirmed/D12.svg,user_ruling_native_slib,user_message_2026-12-19,5,,not_promoted
+D13,压性断裂或冲断裂（带齿盘为上冲盘）,Compressive fault/overthrust,LINESTY:115|0,user_ruling,confirmed/D13.svg,user_ruling_native_slib,user_message_2026-12-19,5,,not_promoted
+D14,张性断裂（带齿盘为下落盘）,Tensional fault,LINESTY:138|0,user_ruling,confirmed/D14.svg,user_ruling_native_slib,user_message_2026-12-19,5,,not_promoted
+D15,扭性断裂（齿与主断裂呈锐角指向）,Shear fault,custom_oblique_single_stroke,user_described_custom_svg,confirmed/D15.svg,custom_user_geometry,user_message_2026-12-19,5,按用户描述定制：主直线＋两处斜交端单线；不声称 SLIB 等价。,not_promoted
+D16,压扭性断裂（齿向示所在盘相对斜冲方向）,Compression-shear fault,LINESTY:116|0,user_ruling,confirmed/D16.svg,user_ruling_native_slib,user_message_2026-12-19,5,,not_promoted
+D17,张扭性断裂（齿向示所在盘相对斜落方向）,Tension-shear fault,LINESTY:117|0,user_ruling,confirmed/D17.svg,user_ruling_native_slib,user_message_2026-12-19,5,,not_promoted
+D18,压扭性的旋扭断裂（齿与弧线所夹锐角示所在盘相对运动方向）,Compressional rotational fault,curved_compression_shear,user_described_custom_svg,confirmed/D18.svg,custom_user_geometry,user_message_2026-12-19,6,以 D16=116|0 的齿形为基础，将主直线替换为曲线，并把三根等长平行短线的连接端投影到曲线上；不声称 SLIB 等价。,not_promoted
+D19,张扭性的旋扭断裂（齿与弧线所夹锐角示所在盘相对运动反方向）,Tensional rotational fault,curved_tension_shear,user_described_custom_svg,confirmed/D19.svg,custom_user_geometry,user_message_2026-12-19,6,以 D17=117|0 的齿形为基础，将主直线替换为曲线，并把短线的连接端投影到曲线上；不声称 SLIB 等价。,not_promoted
+D20,挤压破碎带,Compressional breccia zone,LINESTY:115|0,user_ruling,confirmed/D20.svg,user_ruling_native_slib,user_message_2026-12-19,6,,not_promoted
+D21,区域性大断层,Regional major fault,thick_solid_rail,user_described_custom_svg,confirmed/D21.svg,custom_user_geometry,user_message_2026-12-19,6,按用户描述生成粗实线，不绑定未核验编号。,not_promoted
+D22,实测主要复活断层,Measured major revived fault,parallel_solid_rails,user_described_custom_svg,confirmed/D22.svg,custom_user_geometry,user_message_2026-12-19,6,按用户描述生成平行实线，不绑定未核验编号。,not_promoted
+D23,推测主要复活断层,Inferred major revived fault,parallel_dashed_rails,user_described_custom_svg,confirmed/D23.svg,custom_user_geometry,user_message_2026-12-19,6,按用户描述生成平行虚线，不绑定未核验编号。,not_promoted
+D24,隐伏或物探推测断层,Concealed/geophysical inferred fault,LINESTY:3|0,atlas_native_representative,confirmed/D24.svg,native_slib_projection,,6,GeoSema Atlas representative retained; current matcher top-1 is only an alternative geometric candidate.,not_promoted
+D25,航、卫片解译断层,Aerial/satellite interpreted fault,LINESTY:4|3,user_ruling,confirmed/D25.svg,user_ruling_native_slib,user_message_2026-12-19,6,,not_promoted
+D29,火山喷发带大致界线,Approximate eruption-zone boundary,LINESTY:119|0,user_ruling,confirmed/D29.svg,user_ruling_native_slib,user_message_2026-12-19,7,,not_promoted
+D06,推测逆断层,Inferred reverse fault,LINESTY:84|0,sequence_candidate_pending,pending/D06.svg,user_ruling_native_slib,user_message_2026-12-19,4,用户原文第二次写 D05=84|0；按序列暂记 D06 候选，待确认，未覆盖 D05=83|0。,not_promoted

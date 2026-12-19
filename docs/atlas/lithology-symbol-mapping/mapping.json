@@ -1,0 +1,1134 @@
+{
+  "schema": "geosciml4china/lithology-symbol-mapping/v1",
+  "date": "2026-12-19",
+  "document": {
+    "title": "常见岩石名称与符号",
+    "reference": "GB 958—89（据所供资料）",
+    "source_pdf_name": "岩性名称与符号映射表.pdf",
+    "source_pdf_sha256": "bdfb6fe47806aa81fff4edb6f318de8cce0f497b90348e048dd4f0405c6742e6",
+    "pdf_pages": 1,
+    "source_page": "page-01.png",
+    "independent_standard_verified": false,
+    "production_codebook_modified": false
+  },
+  "categories": [
+    {
+      "number": 1,
+      "name": "常见沉积岩",
+      "count": 12
+    },
+    {
+      "number": 2,
+      "name": "深成侵入岩",
+      "count": 20
+    },
+    {
+      "number": 3,
+      "name": "浅成侵入岩",
+      "count": 15
+    },
+    {
+      "number": 4,
+      "name": "主要喷出岩",
+      "count": 15
+    },
+    {
+      "number": 5,
+      "name": "常见脉岩",
+      "count": 12
+    }
+  ],
+  "duplicate_groups": [
+    {
+      "symbol": "φω",
+      "count": 2,
+      "categories": [
+        "常见脉岩",
+        "深成侵入岩"
+      ],
+      "items": [
+        "深成侵入岩：蛇纹岩",
+        "常见脉岩：蛇纹岩脉"
+      ]
+    },
+    {
+      "symbol": "ν",
+      "count": 3,
+      "categories": [
+        "主要喷出岩",
+        "常见脉岩",
+        "深成侵入岩"
+      ],
+      "items": [
+        "深成侵入岩：辉长岩",
+        "主要喷出岩：响岩",
+        "常见脉岩：辉长岩脉"
+      ]
+    },
+    {
+      "symbol": "δ",
+      "count": 2,
+      "categories": [
+        "常见脉岩",
+        "深成侵入岩"
+      ],
+      "items": [
+        "深成侵入岩：闪长岩",
+        "常见脉岩：中性岩脉"
+      ]
+    },
+    {
+      "symbol": "γ",
+      "count": 2,
+      "categories": [
+        "常见脉岩",
+        "深成侵入岩"
+      ],
+      "items": [
+        "深成侵入岩：花岗岩",
+        "常见脉岩：酸性岩脉"
+      ]
+    },
+    {
+      "symbol": "λπ",
+      "count": 2,
+      "categories": [
+        "主要喷出岩",
+        "浅成侵入岩"
+      ],
+      "items": [
+        "浅成侵入岩：石英斑岩",
+        "主要喷出岩：流纹斑岩"
+      ]
+    },
+    {
+      "symbol": "χ",
+      "count": 3,
+      "categories": [
+        "常见脉岩",
+        "浅成侵入岩"
+      ],
+      "items": [
+        "浅成侵入岩：煌斑岩",
+        "常见脉岩：煌斑岩脉",
+        "常见脉岩：碱性岩脉"
+      ]
+    }
+  ],
+  "source_notes": [
+    "重复符号：ν 辉长岩／响岩／辉长岩脉 · χ 煌斑岩／煌斑岩脉／碱性岩脉 · φω 蛇纹岩／蛇纹岩脉 · γ 花岗岩／酸性岩脉 · δ 闪长岩／中性岩脉 · λπ 石英斑岩／流纹斑岩",
+    "据用户提供的《常见岩石名称与符号（据 GB 958—89）》图片转录；“碱性岩”原图作 χξ。"
+  ],
+  "rows": [
+    {
+      "id": "L001",
+      "name": "砾岩",
+      "symbol": "cg",
+      "category": "常见沉积岩",
+      "category_number": 1,
+      "pdf_page": 1,
+      "text_order": 1,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L002",
+      "name": "角砾岩",
+      "symbol": "br",
+      "category": "常见沉积岩",
+      "category_number": 1,
+      "pdf_page": 1,
+      "text_order": 2,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L003",
+      "name": "砂岩",
+      "symbol": "ss",
+      "category": "常见沉积岩",
+      "category_number": 1,
+      "pdf_page": 1,
+      "text_order": 3,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L004",
+      "name": "岩屑砂岩",
+      "symbol": "ds",
+      "category": "常见沉积岩",
+      "category_number": 1,
+      "pdf_page": 1,
+      "text_order": 4,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L005",
+      "name": "页岩",
+      "symbol": "sh",
+      "category": "常见沉积岩",
+      "category_number": 1,
+      "pdf_page": 1,
+      "text_order": 5,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L006",
+      "name": "粘土（泥）岩",
+      "symbol": "cr",
+      "category": "常见沉积岩",
+      "category_number": 1,
+      "pdf_page": 1,
+      "text_order": 6,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L007",
+      "name": "泥岩",
+      "symbol": "ms",
+      "category": "常见沉积岩",
+      "category_number": 1,
+      "pdf_page": 1,
+      "text_order": 7,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L008",
+      "name": "灰岩",
+      "symbol": "ls",
+      "category": "常见沉积岩",
+      "category_number": 1,
+      "pdf_page": 1,
+      "text_order": 8,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L009",
+      "name": "泥灰岩",
+      "symbol": "ml",
+      "category": "常见沉积岩",
+      "category_number": 1,
+      "pdf_page": 1,
+      "text_order": 9,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L010",
+      "name": "白云岩",
+      "symbol": "dol",
+      "category": "常见沉积岩",
+      "category_number": 1,
+      "pdf_page": 1,
+      "text_order": 10,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L011",
+      "name": "硅质岩",
+      "symbol": "si",
+      "category": "常见沉积岩",
+      "category_number": 1,
+      "pdf_page": 1,
+      "text_order": 11,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L012",
+      "name": "凝灰岩",
+      "symbol": "tf",
+      "category": "常见沉积岩",
+      "category_number": 1,
+      "pdf_page": 1,
+      "text_order": 12,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L013",
+      "name": "橄榄岩",
+      "symbol": "σ",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 13,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L014",
+      "name": "蛇纹岩",
+      "symbol": "φω",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 14,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "深成侵入岩：蛇纹岩",
+        "常见脉岩：蛇纹岩脉"
+      ]
+    },
+    {
+      "id": "L015",
+      "name": "辉长岩",
+      "symbol": "ν",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 15,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "深成侵入岩：辉长岩",
+        "主要喷出岩：响岩",
+        "常见脉岩：辉长岩脉"
+      ]
+    },
+    {
+      "id": "L016",
+      "name": "角闪岩",
+      "symbol": "ψo",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 16,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L017",
+      "name": "闪长岩",
+      "symbol": "δ",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 17,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "深成侵入岩：闪长岩",
+        "常见脉岩：中性岩脉"
+      ]
+    },
+    {
+      "id": "L018",
+      "name": "石英闪长岩",
+      "symbol": "δo",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 18,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L019",
+      "name": "黑云母闪长岩",
+      "symbol": "δβ",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 19,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L020",
+      "name": "花岗岩",
+      "symbol": "γ",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 20,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "深成侵入岩：花岗岩",
+        "常见脉岩：酸性岩脉"
+      ]
+    },
+    {
+      "id": "L021",
+      "name": "二长花岗岩",
+      "symbol": "ηγ",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 21,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L022",
+      "name": "花岗闪长岩",
+      "symbol": "γδ",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 22,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L023",
+      "name": "黑云母花岗岩",
+      "symbol": "γβ",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 23,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L024",
+      "name": "钾长花岗岩",
+      "symbol": "ξγ",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 24,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L025",
+      "name": "二长岩",
+      "symbol": "η",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 25,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L026",
+      "name": "石英二长岩",
+      "symbol": "ηo",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 26,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L027",
+      "name": "斜长花岗岩",
+      "symbol": "γo",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 27,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L028",
+      "name": "碱性岩",
+      "symbol": "χξ",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 28,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L029",
+      "name": "正长岩",
+      "symbol": "ξ",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 29,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L030",
+      "name": "霞石正长岩",
+      "symbol": "ε",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 30,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L031",
+      "name": "花岗正长岩",
+      "symbol": "γξ",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 31,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L032",
+      "name": "石英正长岩",
+      "symbol": "ξo",
+      "category": "深成侵入岩",
+      "category_number": 2,
+      "pdf_page": 1,
+      "text_order": 32,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L033",
+      "name": "辉绿（玢）岩",
+      "symbol": "βμ",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 33,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L034",
+      "name": "闪长玢岩",
+      "symbol": "δμ",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 34,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L035",
+      "name": "花岗斑岩",
+      "symbol": "γπ",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 35,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L036",
+      "name": "花岗细晶岩",
+      "symbol": "γι",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 36,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L037",
+      "name": "石英斑岩",
+      "symbol": "λπ",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 37,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "浅成侵入岩：石英斑岩",
+        "主要喷出岩：流纹斑岩"
+      ]
+    },
+    {
+      "id": "L038",
+      "name": "花岗闪长斑岩",
+      "symbol": "γδπ",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 38,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L039",
+      "name": "二长斑岩",
+      "symbol": "ηπ",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 39,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L040",
+      "name": "二长花岗斑岩",
+      "symbol": "ηγπ",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 40,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L041",
+      "name": "正长斑岩",
+      "symbol": "ξπ",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 41,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L042",
+      "name": "花岗伟晶岩",
+      "symbol": "γρ",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 42,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L043",
+      "name": "煌斑岩",
+      "symbol": "χ",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 43,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "浅成侵入岩：煌斑岩",
+        "常见脉岩：煌斑岩脉",
+        "常见脉岩：碱性岩脉"
+      ]
+    },
+    {
+      "id": "L044",
+      "name": "斜长煌斑岩",
+      "symbol": "δχ",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 44,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L045",
+      "name": "云煌岩",
+      "symbol": "ξχ",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 45,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L046",
+      "name": "金伯利岩",
+      "symbol": "χσ",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 46,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L047",
+      "name": "碳酸岩",
+      "symbol": "χC",
+      "category": "浅成侵入岩",
+      "category_number": 3,
+      "pdf_page": 1,
+      "text_order": 47,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L048",
+      "name": "苦橄岩",
+      "symbol": "ω",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 48,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L049",
+      "name": "玄武岩、粗玄岩",
+      "symbol": "β",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 49,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L050",
+      "name": "安山玄武岩",
+      "symbol": "αβ",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 50,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L051",
+      "name": "细碧岩",
+      "symbol": "μβ",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 51,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L052",
+      "name": "安山岩",
+      "symbol": "α",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 52,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L053",
+      "name": "安山玢岩",
+      "symbol": "αμ",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 53,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L054",
+      "name": "英安岩",
+      "symbol": "ζ",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 54,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L055",
+      "name": "角斑岩",
+      "symbol": "χτ",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 55,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L056",
+      "name": "流纹岩",
+      "symbol": "λ",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 56,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L057",
+      "name": "流纹斑岩",
+      "symbol": "λπ",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 57,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "浅成侵入岩：石英斑岩",
+        "主要喷出岩：流纹斑岩"
+      ]
+    },
+    {
+      "id": "L058",
+      "name": "石英角斑岩",
+      "symbol": "λχτ",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 58,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L059",
+      "name": "霏细岩",
+      "symbol": "νπ",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 59,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L060",
+      "name": "浮岩、黑曜岩",
+      "symbol": "νλ",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 60,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L061",
+      "name": "响岩",
+      "symbol": "ν",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 61,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "深成侵入岩：辉长岩",
+        "主要喷出岩：响岩",
+        "常见脉岩：辉长岩脉"
+      ]
+    },
+    {
+      "id": "L062",
+      "name": "粗面岩",
+      "symbol": "τ",
+      "category": "主要喷出岩",
+      "category_number": 4,
+      "pdf_page": 1,
+      "text_order": 62,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L063",
+      "name": "超基性岩脉",
+      "symbol": "Σ",
+      "category": "常见脉岩",
+      "category_number": 5,
+      "pdf_page": 1,
+      "text_order": 63,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L064",
+      "name": "蛇纹岩脉",
+      "symbol": "φω",
+      "category": "常见脉岩",
+      "category_number": 5,
+      "pdf_page": 1,
+      "text_order": 64,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "深成侵入岩：蛇纹岩",
+        "常见脉岩：蛇纹岩脉"
+      ]
+    },
+    {
+      "id": "L065",
+      "name": "基性岩脉",
+      "symbol": "N",
+      "category": "常见脉岩",
+      "category_number": 5,
+      "pdf_page": 1,
+      "text_order": 65,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L066",
+      "name": "辉长岩脉",
+      "symbol": "ν",
+      "category": "常见脉岩",
+      "category_number": 5,
+      "pdf_page": 1,
+      "text_order": 66,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "深成侵入岩：辉长岩",
+        "主要喷出岩：响岩",
+        "常见脉岩：辉长岩脉"
+      ]
+    },
+    {
+      "id": "L067",
+      "name": "玢岩脉",
+      "symbol": "μ",
+      "category": "常见脉岩",
+      "category_number": 5,
+      "pdf_page": 1,
+      "text_order": 67,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L068",
+      "name": "煌斑岩脉",
+      "symbol": "χ",
+      "category": "常见脉岩",
+      "category_number": 5,
+      "pdf_page": 1,
+      "text_order": 68,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "浅成侵入岩：煌斑岩",
+        "常见脉岩：煌斑岩脉",
+        "常见脉岩：碱性岩脉"
+      ]
+    },
+    {
+      "id": "L069",
+      "name": "中性岩脉",
+      "symbol": "δ",
+      "category": "常见脉岩",
+      "category_number": 5,
+      "pdf_page": 1,
+      "text_order": 69,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "深成侵入岩：闪长岩",
+        "常见脉岩：中性岩脉"
+      ]
+    },
+    {
+      "id": "L070",
+      "name": "酸性岩脉",
+      "symbol": "γ",
+      "category": "常见脉岩",
+      "category_number": 5,
+      "pdf_page": 1,
+      "text_order": 70,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "深成侵入岩：花岗岩",
+        "常见脉岩：酸性岩脉"
+      ]
+    },
+    {
+      "id": "L071",
+      "name": "细晶岩脉",
+      "symbol": "ι",
+      "category": "常见脉岩",
+      "category_number": 5,
+      "pdf_page": 1,
+      "text_order": 71,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L072",
+      "name": "伟晶岩脉",
+      "symbol": "ρ",
+      "category": "常见脉岩",
+      "category_number": 5,
+      "pdf_page": 1,
+      "text_order": 72,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    },
+    {
+      "id": "L073",
+      "name": "碱性岩脉",
+      "symbol": "χ",
+      "category": "常见脉岩",
+      "category_number": 5,
+      "pdf_page": 1,
+      "text_order": 73,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": true,
+      "duplicate_group": [
+        "浅成侵入岩：煌斑岩",
+        "常见脉岩：煌斑岩脉",
+        "常见脉岩：碱性岩脉"
+      ]
+    },
+    {
+      "id": "L074",
+      "name": "石英脉",
+      "symbol": "q",
+      "category": "常见脉岩",
+      "category_number": 5,
+      "pdf_page": 1,
+      "text_order": 74,
+      "evidence_status": "provided_pdf_text_layer",
+      "production_status": "not_promoted",
+      "repeated_across_categories": false,
+      "duplicate_group": []
+    }
+  ]
+}

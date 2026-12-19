@@ -1,0 +1,19 @@
+{
+  "schema": "geosciml4china/public-atlas-resource-validation/v1",
+  "date": "2026-12-19",
+  "status": "PASS",
+  "entry": "docs/atlas/user-ruled-semantic-svg/index.html",
+  "preview": "docs/atlas/user-ruled-semantic-svg/preview.png",
+  "confirmed": 25,
+  "pending": 1,
+  "svg_assets": 26,
+  "browser_passed_before_copy": 5,
+  "static_passed_before_copy": 7,
+  "copy_content_checked": true,
+  "all_svg_files_parse": true,
+  "local_absolute_paths_included": false,
+  "archives_included": false,
+  "production_codebook_modified": false,
+  "decision_record_modified": false,
+  "boundary": "25 confirmed plus one pending remain separate; no production promotion or native-equivalence upgrade."
+}

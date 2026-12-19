@@ -1,0 +1,20 @@
+{
+  "schema": "geosciml4china/public-atlas-resource-validation/v1",
+  "date": "2026-12-19",
+  "status": "PASS",
+  "entry": "docs/atlas/lithology-symbol-mapping/index.html",
+  "preview": "docs/atlas/lithology-symbol-mapping/preview.png",
+  "rows": 74,
+  "categories": 5,
+  "duplicate_groups": 6,
+  "duplicate_occurrences": 14,
+  "browser_passed_before_copy": 11,
+  "static_passed_before_copy": 12,
+  "copy_content_checked": true,
+  "local_absolute_paths_included": false,
+  "source_pdf_included": false,
+  "source_pdf_sha256": "bdfb6fe47806aa81fff4edb6f318de8cce0f497b90348e048dd4f0405c6742e6",
+  "production_codebook_modified": false,
+  "independent_standard_verified": false,
+  "note": "Only the acceptance and return links were localized for docs/atlas; mapping, source text and source image are byte-identical copies."
+}
